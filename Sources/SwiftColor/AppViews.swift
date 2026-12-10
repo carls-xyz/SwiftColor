@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(Store.self) private var store
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var store = store
@@ -25,6 +26,7 @@ struct ContentView: View {
                 .background(Theme.canvas)
                 .navigationTitle("SwiftColor")
                 .modifier(HiddenWindowTitle())
+                .onAppear { store.openMainWindow = { openWindow(id: "main") } }
         }
         .tint(Theme.tint)
         // La teinte ne descend pas d'elle-même dans les feuilles : on la remet sur chacune.

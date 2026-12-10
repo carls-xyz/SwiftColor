@@ -8,10 +8,12 @@ enum Prefs {
     static let copyAfterPick = "copyAfterPick"
     static let pickFormat = "pickFormat"
     static let globalHotKey = "globalHotKey"
+    static let openAfterPick = "openAfterPick"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
-            menuBarVisible: true, copyAfterPick: true, pickFormat: PickFormat.hex.rawValue, globalHotKey: true
+            menuBarVisible: true, copyAfterPick: true, pickFormat: PickFormat.hex.rawValue, globalHotKey: true,
+            openAfterPick: true
         ])
     }
 }
@@ -79,6 +81,7 @@ struct MenuBarPanel: View {
     @AppStorage(Prefs.pickFormat) private var pickFormat = PickFormat.hex.rawValue
     @AppStorage(Prefs.globalHotKey) private var hotKey = true
     @AppStorage(Prefs.menuBarVisible) private var menuBarVisible = true
+    @AppStorage(Prefs.openAfterPick) private var openAfterPick = true
     @State private var copiedID: UUID?
 
     private var format: PickFormat { PickFormat(rawValue: pickFormat) ?? .hex }
@@ -93,6 +96,7 @@ struct MenuBarPanel: View {
                     .help("Ouvrir la fenêtre de SwiftColor")
                 // Réglages dans un menu : le panneau garde sa taille.
                 Menu {
+                    Toggle("Ouvrir la couleur dans SwiftColor après la pipette", isOn: $openAfterPick)
                     Toggle("Copier le code après la pipette", isOn: $copyAfterPick)
                     Picker("Format copié", selection: $pickFormat) {
                         ForEach(PickFormat.allCases) { Text($0.rawValue).tag($0.rawValue) }
@@ -120,7 +124,7 @@ struct MenuBarPanel: View {
                 .frame(maxWidth: .infinity, minHeight: 28)
             }
             .buttonStyle(.borderedProminent)
-            .help(copyAfterPick ? "La loupe s'ouvre ; le code (\(format.rawValue)) est copié après le choix" : "La loupe s'ouvre ; la couleur entre dans l'historique")
+            .help(pickHelp)
 
             if store.picks.isEmpty {
                 Text("Les couleurs prises à la pipette s'afficheront ici.")
@@ -142,7 +146,8 @@ struct MenuBarPanel: View {
                         ForEach(store.picks) { p in row(p) }
                     }
                 }
-                .frame(maxHeight: 280)
+                // Hauteur explicite : sans elle, le panneau de la barre de menus écrase la liste et rogne les lignes.
+                .frame(height: min(CGFloat(store.picks.count) * (Self.rowHeight + 2) - 2, 280))
                 Text("Clic : copier en \(format.rawValue)").font(.caption2).foregroundStyle(.secondary)
             }
 
@@ -153,6 +158,17 @@ struct MenuBarPanel: View {
         .background(Theme.raised)
         .tint(Theme.tint)
         .onChange(of: hotKey) { _, on in GlobalHotKey.shared.setEnabled(on) }
+        .onAppear { store.openMainWindow = { openWindow(id: "main") } }
+    }
+
+    static let rowHeight: CGFloat = 34
+
+    private var pickHelp: String {
+        var parts = ["La loupe s'ouvre"]
+        if copyAfterPick { parts.append("le code (\(format.rawValue)) est copié") }
+        if openAfterPick { parts.append("la couleur s'ouvre dans la page Couleur") }
+        if parts.count == 1 { parts.append("la couleur entre dans l'historique") }
+        return parts.joined(separator: " ; ")
     }
 
     private func row(_ p: PickedColor) -> some View {
@@ -174,7 +190,7 @@ struct MenuBarPanel: View {
                     .font(.caption2).foregroundStyle(.tertiary)
             }
             .padding(.horizontal, 6)
-            .frame(minHeight: 34)
+            .frame(height: Self.rowHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -199,8 +215,6 @@ struct MenuBarPanel: View {
     }
 
     private func openApp() {
-        NSApp.windows.filter { $0.isVisible && $0 is NSPanel }.forEach { $0.orderOut(nil) }
-        openWindow(id: "main")
-        NSApp.activate(ignoringOtherApps: true)
+        store.showMainWindow()
     }
 }

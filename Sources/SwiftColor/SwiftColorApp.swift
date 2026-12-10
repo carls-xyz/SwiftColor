@@ -31,8 +31,10 @@ struct SwiftColorApp: App {
         .windowResizability(.contentMinSize)
         .commands { PaletteCommands(store: store, menuBarVisible: $menuBarVisible) }
 
-        MenuBarExtra("SwiftColor", systemImage: "eyedropper.halffull", isInserted: $menuBarVisible) {
+        MenuBarExtra(isInserted: $menuBarVisible) {
             MenuBarPanel().environment(store)
+        } label: {
+            MenuBarIcon(store: store)
         }
         .menuBarExtraStyle(.window)
     }
@@ -85,5 +87,18 @@ struct PaletteCommands: Commands {
                 }
             }
         }
+    }
+}
+
+/// Icône de la barre de menus. Toujours affichée, elle donne au Store de quoi rouvrir la fenêtre
+/// même si le panneau n'a jamais été ouvert (pipette lancée par le raccourci global).
+private struct MenuBarIcon: View {
+    let store: Store
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: "eyedropper.halffull")
+            .accessibilityLabel("SwiftColor")
+            .onAppear { store.openMainWindow = { openWindow(id: "main") } }
     }
 }

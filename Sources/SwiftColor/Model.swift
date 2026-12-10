@@ -109,6 +109,8 @@ final class Store {
     var importError: String?
 
     @ObservationIgnored private var sampler: NSColorSampler?
+    /// Ouvre la fenêtre principale (action `openWindow` de SwiftUI, fournie par les vues qui l'ont).
+    @ObservationIgnored var openMainWindow: (() -> Void)?
 
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
@@ -372,6 +374,23 @@ final class Store {
             copy(format.text(rgb))
         }
         save()
+        // Depuis la barre de menus ou le raccourci : l'app s'ouvre sur la page Couleur, avec la couleur prise.
+        if fromMenuBar, UserDefaults.standard.bool(forKey: Prefs.openAfterPick) {
+            tool = .color
+            showMainWindow()
+        }
+    }
+
+    /// Ferme le panneau de la barre de menus et met la fenêtre principale au premier plan (la rouvre si elle est fermée).
+    func showMainWindow() {
+        NSApp.windows.filter { $0.isVisible && $0 is NSPanel }.forEach { $0.orderOut(nil) }
+        if let main = NSApp.windows.first(where: { $0.identifier?.rawValue == "main" && !($0 is NSPanel) }), main.isVisible || main.isMiniaturized {
+            main.deminiaturize(nil)
+            main.makeKeyAndOrderFront(nil)
+        } else {
+            openMainWindow?()
+        }
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     func removePick(_ id: UUID) {
