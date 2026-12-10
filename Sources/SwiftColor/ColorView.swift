@@ -30,10 +30,11 @@ struct ColorView: View {
                     .help(store.generator.count >= Store.maxColors ? "Le générateur a déjà 10 couleurs" : "Ajouter cette couleur au générateur")
             }
 
+            // Grande étiquette et panneau des valeurs à la même hauteur.
             HStack(alignment: .top, spacing: 20) {
                 // Grande étiquette de nuancier.
                 VStack(spacing: 0) {
-                    Rectangle().fill(c.color).frame(height: 188)
+                    Rectangle().fill(c.color).frame(minHeight: 188)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(c.hex).font(.system(size: 20, weight: .medium, design: .monospaced))
                         Text(name).foregroundStyle(.secondary)
@@ -43,6 +44,7 @@ struct ColorView: View {
                     .background(Theme.band)
                 }
                 .frame(width: 280)
+                .frame(maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.hairline))
 
@@ -57,6 +59,7 @@ struct ColorView: View {
                     }
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle("Variations", note: "cliquer une case pour la prendre")
@@ -70,14 +73,19 @@ struct ColorView: View {
                 SectionTitle("Harmonies", note: "calculées en OKLCH, à luminosité égale")
                 ForEach(Generator.harmonies(c), id: \.name) { h in
                     HStack(alignment: .top, spacing: 16) {
-                        Text(h.name).foregroundStyle(.secondary).frame(width: 180, alignment: .leading).padding(.top, 4)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(h.name).foregroundStyle(.secondary)
+                            AccentLink("Ouvrir dans le générateur") { store.replaceGenerator(with: h.colors) }
+                                .font(.callout)
+                        }
+                        .frame(width: 180, alignment: .leading)
+                        .padding(.top, 4)
                         HStack(alignment: .top, spacing: 8) {
                             ForEach(Array(h.colors.enumerated()), id: \.offset) { _, v in
                                 SwatchLabel(rgb: v, width: 88) { store.base = v }
                             }
                         }
                         Spacer()
-                        AccentLink("Ouvrir dans le générateur") { store.replaceGenerator(with: h.colors) }
                     }
                 }
             }

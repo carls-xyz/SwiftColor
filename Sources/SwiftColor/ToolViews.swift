@@ -164,7 +164,7 @@ struct ContrastView: View {
                 }
                 .foregroundStyle(text.color)
                 .padding(24)
-                .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity, alignment: .leading)
                 .background(bg.color, in: RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.hairline))
 
@@ -187,6 +187,7 @@ struct ContrastView: View {
                 }
                 .frame(width: 300)
             }
+            .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 12) {
                 Button("Proposer un texte qui passe AA") {

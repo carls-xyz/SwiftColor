@@ -24,23 +24,24 @@ struct PreviewView: View {
 
             HStack(spacing: 12) {
                 ForEach(Role.allCases) { role in
-                    Menu {
-                        ForEach(pal.indices, id: \.self) { i in
-                            Button("\(pal[i].hex) · \(ColorNames.nearest(pal[i]))") { overrides[role] = i }
+                    // La pastille est hors du menu : macOS efface les formes dessinées dans le libellé d'un menu.
+                    HStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 4).fill(c(role).color).frame(width: 16, height: 16)
+                            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.hairline))
+                        Menu(role.rawValue) {
+                            ForEach(pal.indices, id: \.self) { i in
+                                Button("\(pal[i].hex) · \(ColorNames.nearest(pal[i]))") { overrides[role] = i }
+                            }
                         }
-                    } label: {
-                        HStack(spacing: 6) {
-                            RoundedRectangle(cornerRadius: 3).fill(c(role).color).frame(width: 14, height: 14)
-                                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.hairline))
-                            Text(role.rawValue)
-                        }
+                        .fixedSize()
                     }
-                    .fixedSize()
                     .help("Choisir la couleur du rôle « \(role.rawValue) »")
                 }
                 Spacer()
-                Button("Répartition automatique") { overrides = [:] }
+                Button("Automatique") { overrides = [:] }
+                    .fixedSize()
                     .disabled(overrides.isEmpty)
+                    .help("Revenir à la répartition automatique des rôles")
             }
 
             MockInterface(bg: c(.background), surface: c(.surface), text: c(.text), accent: c(.accent), accent2: c(.accent2), typo: store.typo)
@@ -84,9 +85,14 @@ struct PreviewView: View {
         r[.text] = byLight.last
         let middle = Array(byLight.dropFirst().dropLast())
         r[.surface] = middle.first ?? byLight.first
-        let byChroma = middle.dropFirst().sorted { CM.oklch(pal[$0]).C > CM.oklch(pal[$1]).C }
-        r[.accent] = byChroma.first ?? middle.first ?? byLight.last
-        r[.accent2] = byChroma.dropFirst().first ?? r[.accent]
+        // Accent : la couleur la plus vive parmi celles qui ressortent sur le fond (3:1, seuil des éléments graphiques),
+        // sinon la plus vive tout court. Le texte peut servir d'accent si rien d'autre ne ressort.
+        let bg = pal[byLight[0]]
+        let pool = Array(middle.dropFirst()) + [byLight.last!]
+        let byChroma = pool.sorted { CM.oklch(pal[$0]).C > CM.oklch(pal[$1]).C }
+        let readable = byChroma.filter { CM.contrast(pal[$0], bg) >= 3 }
+        r[.accent] = readable.first ?? byChroma.first ?? byLight.last
+        r[.accent2] = (readable + byChroma).first { $0 != r[.accent] } ?? r[.accent]
         for (role, i) in overrides where i < pal.count { r[role] = i }
         return r
     }

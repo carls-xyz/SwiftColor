@@ -114,7 +114,7 @@ enum Fonts {
 
     /// Polices de texte qui vont avec un titre, par règles simples :
     /// hauteurs d'x proches, et un style contrasté (titre à empattement → texte sans, et inversement).
-    static func suggestions(forHeading heading: String, count: Int = 6) -> [FontFamily] {
+    static func suggestions(forHeading heading: String, count: Int = 5) -> [FontFamily] {
         guard let h = family(heading) else { return [] }
         let candidates = families.filter {
             ($0.style == .sans || $0.style == .serif) && $0.hasItalic && $0.latinFirst && $0.name != h.name

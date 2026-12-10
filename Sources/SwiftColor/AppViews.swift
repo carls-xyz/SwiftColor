@@ -23,7 +23,8 @@ struct ContentView: View {
             page
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Theme.canvas)
-                .navigationTitle(store.tool.rawValue)
+                .navigationTitle("SwiftColor")
+                .modifier(HiddenWindowTitle())
         }
         .tint(Theme.tint)
         // La teinte ne descend pas d'elle-même dans les feuilles : on la remet sur chacune.
@@ -158,5 +159,17 @@ struct SaveSheet: View {
     private func saveAndClose() {
         store.savePalette(name: name)
         dismiss()
+    }
+}
+
+/// Chaque page affiche son titre ; la barre de titre reste vide pour ne pas le répéter (macOS 15 et plus).
+/// Sur macOS 14, la barre affiche « SwiftColor ».
+private struct HiddenWindowTitle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15, *) {
+            content.toolbar(removing: .title)
+        } else {
+            content
+        }
     }
 }
