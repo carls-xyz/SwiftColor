@@ -178,6 +178,7 @@ struct MenuBarPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .colorDrag(p.rgb)
         .contextMenu {
             Button("Copier \(p.hex)") { store.copy(p.hex) }
             Button("Ouvrir dans SwiftColor") {

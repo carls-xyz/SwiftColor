@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import SwiftColor
 
@@ -104,5 +105,36 @@ final class PickFormatTests: XCTestCase {
         // hsl() est arrondi à l'entier, comme dans la plupart des outils : une unité d'écart au plus par composante.
         let back = try! XCTUnwrap(PaletteImport.textColors(PickFormat.hsl.text(c)).first?.rgb)
         XCTAssertLessThanOrEqual(max(abs(back.r - c.r), abs(back.g - c.g), abs(back.b - c.b)), 1.5)
+    }
+}
+
+final class ColorDragTests: XCTestCase {
+    func testProviderCarriesSystemColorAndText() throws {
+        let c = RGB(hex: "#2F80FA")!
+        let p = ColorDrag.provider(c)
+        XCTAssertEqual(p.registeredTypeIdentifiers, [NSPasteboard.PasteboardType.color.rawValue, "public.utf8-plain-text"])
+
+        // La couleur système se relit à l'identique par macOS.
+        let data = try XCTUnwrap(ColorDrag.colorPasteboardData(c))
+        let pb = NSPasteboard(name: NSPasteboard.Name("SwiftColorTests.drag"))
+        defer { pb.releaseGlobally() }
+        pb.clearContents()
+        pb.setData(data, forType: .color)
+        let back = try XCTUnwrap(NSColor(from: pb).flatMap { RGB(nsColor: $0) })
+        XCTAssertEqual(back.hex, c.hex)
+
+        // Le texte est le code de la couleur.
+        let done = expectation(description: "texte")
+        _ = p.loadDataRepresentation(forTypeIdentifier: "public.utf8-plain-text") { d, _ in
+            XCTAssertEqual(d.flatMap { String(data: $0, encoding: .utf8) }, ColorDrag.text(c))
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 2)
+    }
+
+    func testDroppedTextBecomesAColor() {
+        XCTAssertEqual(ColorDrag.color(fromDropped: "#2f80fa")?.hex, "#2F80FA")
+        XCTAssertEqual(ColorDrag.color(fromDropped: "rgb(47 128 250)")?.hex, "#2F80FA")
+        XCTAssertNil(ColorDrag.color(fromDropped: "pas une couleur"))
     }
 }

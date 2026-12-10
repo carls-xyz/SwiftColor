@@ -212,9 +212,16 @@ private struct GenColumn: View {
             Button("Retirer") { store.remove(color.id) }.disabled(store.generator.count <= Store.minColors)
         }
         .dropDestination(for: String.self) { items, _ in
-            guard let s = items.first, let id = UUID(uuidString: s) else { return false }
-            store.move(id, to: index)
-            return true
+            guard let s = items.first else { return false }
+            if let id = UUID(uuidString: s) {
+                store.move(id, to: index)          // une autre colonne : réordonner
+                return true
+            }
+            if let rgb = ColorDrag.color(fromDropped: s) {
+                store.setColor(color.id, rgb)      // une couleur (code ou pastille) : remplacer
+                return true
+            }
+            return false
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Couleur \(index + 1), \(color.hex), \(ColorNames.nearest(color.rgb))\(color.locked ? ", verrouillée" : "")")
@@ -266,6 +273,7 @@ private struct GenBand: View {
             if index > 0 { Rectangle().fill(Theme.hairline).frame(width: 1) }
         }
         .contentShape(Rectangle())
+        .colorDrag(color.rgb)
         .onTapGesture {
             store.copy(color.hex)
             copied = true

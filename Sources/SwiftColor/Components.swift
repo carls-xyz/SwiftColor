@@ -157,6 +157,7 @@ struct SwatchLabel: View {
         .onTapGesture {
             if let action { action() } else { store.base = rgb; store.tool = .color }
         }
+        .colorDrag(rgb)
         .contextMenu { ColorContextMenu(rgb: rgb) }
         .help(action == nil ? "Ouvrir \(rgb.hex) dans Couleur" : rgb.hex)
     }
@@ -181,6 +182,7 @@ struct Strip: View {
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { onPick?(c) }
+                    .colorDrag(c)
                     .help(c.hex)
             }
         }

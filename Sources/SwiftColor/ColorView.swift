@@ -35,6 +35,7 @@ struct ColorView: View {
                 // Grande étiquette de nuancier.
                 VStack(spacing: 0) {
                     Rectangle().fill(c.color).frame(minHeight: 188)
+                        .colorDrag(c)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(c.hex).font(.system(size: 20, weight: .medium, design: .monospaced))
                         Text(name).foregroundStyle(.secondary)
@@ -163,6 +164,7 @@ private struct ScaleSection: View {
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { store.base = s.color }
+                    .colorDrag(s.color)
                     .contextMenu { ColorContextMenu(rgb: s.color) }
                     .help(s.color.hex)
                 }

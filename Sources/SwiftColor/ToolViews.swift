@@ -358,6 +358,7 @@ struct MixView: View {
             HStack(alignment: .top, spacing: 20) {
                 VStack(spacing: 0) {
                     Rectangle().fill(result.color).frame(height: 160)
+                        .colorDrag(result)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(result.hex).font(.system(size: 18, weight: .medium, design: .monospaced))
                         Text(ColorNames.nearest(result)).foregroundStyle(.secondary)
