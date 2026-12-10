@@ -27,46 +27,133 @@ enum GenMethod: String, CaseIterable, Identifiable, Codable {
 enum Generator {
     /// Génère `count` couleurs ; celles de `locked` (index → couleur) restent telles quelles
     /// et servent d'ancre pour que les nouvelles s'accordent avec elles.
+    ///
+    /// Plusieurs palettes sont tirées ; on garde la première sans défaut (voir `flaws`),
+    /// sinon celle qui en a le moins. Le hasard reste entier parmi les palettes correctes.
     static func generate(count: Int, locked: [Int: RGB], method: GenMethod) -> [RGB] {
+        guard (0..<count).contains(where: { locked[$0] == nil }) else {
+            return (0..<count).compactMap { locked[$0] }
+        }
+        var best: [RGB] = []
+        var bestFlaws = Double.infinity
+        for _ in 0..<attempts {
+            let (palette, scheme) = candidate(count: count, locked: locked, method: method)
+            let f = flaws(palette, locked: locked, scheme: scheme)
+            if f < bestFlaws { best = palette; bestFlaws = f }
+            if f == 0 { break }
+        }
+        return best
+    }
+
+    static let attempts = 40
+
+    /// Couleurs assez saturées pour porter une teinte (un blanc ou un gris verrouillé n'en a pas).
+    static func isChromatic(_ c: RGB) -> Bool { CM.oklch(c).C >= 0.04 }
+
+    static func candidate(count: Int, locked: [Int: RGB], method: GenMethod) -> ([RGB], GenMethod) {
         let m: GenMethod = method == .auto
             ? ([.mono, .analogue, .analogue, .complementaire, .scindee, .triade, .carre] as [GenMethod]).randomElement() ?? .analogue
             : method
 
+        // Ancre : la première couleur verrouillée qui a une teinte ; saturation : moyenne des couleurs verrouillées colorées.
+        let lockedSorted = locked.sorted { $0.key < $1.key }.map(\.value)
+        let chromatic = lockedSorted.filter(isChromatic)
         let anchorHue: Double
         let baseC: Double
-        if let first = locked.sorted(by: { $0.key < $1.key }).first?.value {
-            let lch = CM.oklch(first)
-            anchorHue = lch.h
-            baseC = max(lch.C, 0.04)
+        if let first = chromatic.first {
+            anchorHue = CM.oklch(first).h
+            baseC = chromatic.map { CM.oklch($0).C }.reduce(0, +) / Double(chromatic.count)
         } else {
             anchorHue = Double.random(in: 0..<360)
             baseC = Double.random(in: 0.06...0.16)
         }
 
         let offsets = m.hueOffsets.shuffled()
-        let freeCount = (0..<count).filter { locked[$0] == nil }.count
 
-        // Luminosités réparties sur toute l'échelle pour que la palette ait du contraste.
+        // Luminosités réparties sur toute l'échelle ; chaque couleur verrouillée occupe le niveau
+        // le plus proche de la sienne, les nouvelles prennent les niveaux restants.
         let lo = Double.random(in: 0.24...0.38), hi = Double.random(in: 0.86...0.97)
-        var lightness = (0..<freeCount).map { i -> Double in
-            if freeCount == 1 { return Double.random(in: lo...hi) }
-            return lo + (hi - lo) * Double(i) / Double(freeCount - 1) + Double.random(in: -0.03...0.03)
+        var levels = (0..<count).map { i -> Double in
+            count == 1 ? Double.random(in: lo...hi) : lo + (hi - lo) * Double(i) / Double(count - 1)
         }
-        if Double.random(in: 0..<1) < 0.6 { lightness.shuffle() }
+        for c in lockedSorted {
+            let L = CM.oklch(c).L
+            if let k = levels.indices.min(by: { abs(levels[$0] - L) < abs(levels[$1] - L) }) { levels.remove(at: k) }
+        }
+        levels = levels.map { $0 + Double.random(in: -0.03...0.03) }
+        if Double.random(in: 0..<1) < 0.6 { levels.shuffle() }
 
         var out: [RGB] = []
         var fi = 0
         for i in 0..<count {
             if let l = locked[i] { out.append(l); continue }
             let hue = anchorHue + offsets[fi % offsets.count] + Double.random(in: -6...6)
-            let L = lightness[fi]
+            let L = levels[fi]
             // Moins de chroma vers le très clair et le très sombre, comme dans les vraies palettes.
             let edge = max(1 - pow(abs(L - 0.62) / 0.45, 2) * 0.6, 0.25)
             let C = baseC * Double.random(in: 0.55...1.25) * edge
             out.append(CM.fromOklch(L, C, hue))
             fi += 1
         }
-        return out
+        return (out, m)
+    }
+
+    /// Défauts d'une palette (0 = aucun). Seules les nouvelles couleurs sont jugées :
+    /// ce que l'utilisateur a verrouillé n'est jamais reproché.
+    static func flaws(_ p: [RGB], locked: [Int: RGB], scheme: GenMethod) -> Double {
+        let free = p.indices.filter { locked[$0] == nil }
+        let lch = p.map(CM.oklch)
+        var f = 0.0
+
+        // 1. Au moins une paire lisible en texte courant AAA (7:1), si la palette a 2 couleurs ou plus.
+        if p.count >= 2 {
+            var maxContrast = 0.0
+            for i in p.indices { for j in p.indices where j > i { maxContrast = max(maxContrast, CM.contrast(p[i], p[j])) } }
+            if maxContrast < 7 { f += 4 }
+        }
+
+        // 2. Pas deux couleurs presque identiques.
+        for i in p.indices { for j in p.indices where j > i && (locked[i] == nil || locked[j] == nil) {
+            if distance(p[i], p[j]) < 0.06 { f += 2 }
+        } }
+
+        // 3. Une couleur neutre (fond clair ou sombre) est bienvenue, deux grises par accident non,
+        //    quand la palette est censée être colorée.
+        let baseC = (lch.filter { $0.C >= 0.04 }.map(\.C).max()) ?? 0
+        if baseC >= 0.08 {
+            let greys = free.filter { lch[$0].C < 0.02 }.count
+            if greys > 1 { f += Double(greys - 1) }
+        }
+
+        // 4. Teintes opposées, aussi vives et aussi claires l'une que l'autre : elles « vibrent ».
+        for i in p.indices { for j in p.indices where j > i && (locked[i] == nil || locked[j] == nil) {
+            let a = lch[i], b = lch[j]
+            if a.C >= 0.12, b.C >= 0.12, abs(a.L - b.L) < 0.12, hueGap(a.h, b.h) >= 120 { f += 2 }
+        } }
+
+        // 5. Les autres couleurs verrouillées doivent tomber sur le schéma (à 25° près) :
+        //    en mode Auto, on garde ainsi un schéma qui s'accorde avec toutes.
+        let chromaticLocked = locked.sorted { $0.key < $1.key }.map(\.value).filter(isChromatic).map(CM.oklch)
+        if let anchor = chromaticLocked.first {
+            for c in chromaticLocked.dropFirst() {
+                let gap = scheme.hueOffsets.map { hueGap(c.h, anchor.h + $0) }.min() ?? 0
+                let tolerance: Double = scheme == .mono ? 20 : 25
+                if gap > tolerance { f += 1 + gap / 90 }
+            }
+        }
+        return f
+    }
+
+    /// Écart perceptuel (OKLab).
+    static func distance(_ a: RGB, _ b: RGB) -> Double {
+        let x = CM.oklab(a), y = CM.oklab(b)
+        return sqrt(pow(x.L - y.L, 2) + pow(x.a - y.a, 2) + pow(x.b - y.b, 2))
+    }
+
+    /// Écart de teinte en degrés, de 0 à 180.
+    static func hueGap(_ a: Double, _ b: Double) -> Double {
+        let d = abs((a - b).truncatingRemainder(dividingBy: 360))
+        return d > 180 ? 360 - d : d
     }
 
     /// Nuances d'une couleur, du clair au foncé ; la couleur elle-même remplace le pas le plus proche.

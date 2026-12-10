@@ -138,3 +138,46 @@ final class ColorDragTests: XCTestCase {
         XCTAssertNil(ColorDrag.color(fromDropped: "pas une couleur"))
     }
 }
+
+final class GeneratorQualityTests: XCTestCase {
+    private func maxContrast(_ p: [RGB]) -> Double {
+        p.flatMap { a in p.map { CM.contrast(a, $0) } }.max() ?? 0
+    }
+
+    func testFreshPalettesHaveAReadablePairAndNoDuplicates() {
+        for _ in 0..<500 {
+            let p = Generator.generate(count: 5, locked: [:], method: .auto)
+            XCTAssertGreaterThanOrEqual(maxContrast(p), 7, p.map(\.hex).joined(separator: " "))
+            for i in p.indices { for j in p.indices where j > i {
+                XCTAssertGreaterThanOrEqual(Generator.distance(p[i], p[j]), 0.06)
+            } }
+        }
+    }
+
+    func testLockedWhiteIsNotTheHueAnchor() {
+        // Un blanc verrouillé en premier ne doit pas éteindre la palette : l'ancre est le bleu.
+        let white = RGB(hex: "#FFFFFF")!, blue = RGB(hex: "#2F80FA")!
+        var vivid = 0
+        for _ in 0..<200 {
+            let p = Generator.generate(count: 5, locked: [0: white, 1: blue], method: .analogue)
+            vivid += p[2...].filter { CM.oklch($0).C >= 0.05 }.isEmpty ? 0 : 1
+        }
+        XCTAssertGreaterThan(vivid, 190)
+    }
+
+    func testAutoPicksASchemeThatFitsEveryLockedColor() {
+        // Rouge et son opposé verrouillés : le mode Auto doit garder un schéma où les deux tombent juste.
+        let red = RGB(hex: "#E63B2E")!
+        let h = CM.oklch(red).h
+        let opposite = CM.fromOklch(0.45, 0.12, h + 180)
+        let p = Generator.generate(count: 5, locked: [0: red, 1: opposite], method: .auto)
+        let lockedFlaws = Generator.flaws(p, locked: [0: red, 1: opposite], scheme: .complementaire)
+        XCTAssertLessThan(lockedFlaws, 1)
+    }
+
+    func testFullyLockedPaletteIsReturnedAsIs() {
+        let c = ["#111111", "#2F80FA", "#F0F1F2"].map { RGB(hex: $0)! }
+        let out = Generator.generate(count: 3, locked: [0: c[0], 1: c[1], 2: c[2]], method: .auto)
+        XCTAssertEqual(out.map(\.hex), c.map(\.hex))
+    }
+}
