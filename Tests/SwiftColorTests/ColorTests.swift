@@ -88,3 +88,21 @@ final class TypeScaleTests: XCTestCase {
         XCTAssertFalse(TypeScale.isLarge(19, weight: 400))
     }
 }
+
+final class PickFormatTests: XCTestCase {
+    func testCopiedFormats() {
+        let c = RGB(hex: "#2F80FA")!
+        XCTAssertEqual(PickFormat.hex.text(c), "#2F80FA")
+        XCTAssertEqual(PickFormat.rgb.text(c), "rgb(47 128 250)")
+        XCTAssertTrue(PickFormat.hsl.text(c).hasPrefix("hsl(216 "))
+        XCTAssertTrue(PickFormat.oklch.text(c).hasPrefix("oklch(0.6"))
+        XCTAssertTrue(PickFormat.swiftui.text(c).hasPrefix("Color(red: 0.18"))
+        // Chaque format copié doit pouvoir être relu par l'import de texte (sauf SwiftUI, en fractions).
+        for f in [PickFormat.hex, .rgb, .oklch] {
+            XCTAssertEqual(PaletteImport.textColors(f.text(c)).first?.rgb.hex, c.hex, f.rawValue)
+        }
+        // hsl() est arrondi à l'entier, comme dans la plupart des outils : une unité d'écart au plus par composante.
+        let back = try! XCTUnwrap(PaletteImport.textColors(PickFormat.hsl.text(c)).first?.rgb)
+        XCTAssertLessThanOrEqual(max(abs(back.r - c.r), abs(back.g - c.g), abs(back.b - c.b)), 1.5)
+    }
+}

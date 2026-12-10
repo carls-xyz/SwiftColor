@@ -15,6 +15,12 @@ Boîte à outils couleur pour macOS, native (SwiftUI) et entièrement locale : g
 - Bibliothèque des palettes enregistrées et historique des dernières générations.
 - Aperçu de la palette sur une interface d'exemple, avec le contraste de chaque rôle.
 
+**Barre de menus**
+- Icône pipette dans la barre de menus : prendre une couleur sans ouvrir la fenêtre, avec copie automatique du code (HEX, `rgb()`, `hsl()`, `oklch()` ou SwiftUI).
+- Raccourci global ⌃⌥⌘P pour la pipette, depuis n'importe quelle app.
+- Historique des 60 dernières couleurs prises, gardé entre les lancements ; un clic recopie un code.
+- Fermer la fenêtre laisse l'app dans la barre de menus ; l'icône peut être masquée (menu Présentation).
+
 **Outils**
 - Couleur : valeurs HEX, RVB, TSL, TSV, CMJN, OKLCH ; teintes, ombres, tons ; harmonies ; échelle 50–950 avec son code Tailwind.
 - Pipette écran (les fenêtres de l'app s'effacent pendant le choix).
@@ -56,6 +62,7 @@ Les palettes sont enregistrées dans `~/Library/Application Support/SwiftColor/`
 | `Fonts.swift` | Polices du Mac, suggestions d'associations, échelle typographique |
 | `FontMatch.swift` | Recherche de police par image (lecture Vision, comparaison des formes) |
 | `PaletteImport.swift` | Lecture des palettes (.ase, .gpl, .clr, fichiers texte) |
+| `MenuBar.swift` | Panneau de la barre de menus, historique, raccourci global |
 | `Tests/` | Calculs, générateur, échelle typo, allers-retours export / import de chaque format |
 | `Export.swift` | Formats d'export, dont l'écriture binaire du `.ase` |
 | `Model.swift` | État de l'app, annuler / rétablir, bibliothèque, sauvegarde |

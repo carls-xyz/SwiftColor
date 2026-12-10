@@ -1,30 +1,47 @@
 import AppKit
 import SwiftUI
 
-/// Une seule fenêtre : la fermer quitte l'app, sinon elle resterait ouverte sans moyen de rouvrir la fenêtre.
+/// Avec l'icône dans la barre de menus, fermer la fenêtre laisse l'app ouverte (pipette, historique) ;
+/// sans l'icône, fermer la fenêtre quitte l'app, puisqu'il ne resterait rien pour la rouvrir.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        GlobalHotKey.shared.setEnabled(UserDefaults.standard.bool(forKey: Prefs.globalHotKey))
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !UserDefaults.standard.bool(forKey: Prefs.menuBarVisible)
+    }
 }
 
 @main
 struct SwiftColorApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var store = Store()
+    @State private var store = Store.shared
+    @AppStorage(Prefs.menuBarVisible) private var menuBarVisible = true
+
+    init() { Prefs.registerDefaults() }
 
     var body: some Scene {
-        WindowGroup("SwiftColor") {
+        // Fenêtre unique : une fois fermée, le Dock, le menu Fenêtre ou la barre de menus la rouvrent.
+        Window("SwiftColor", id: "main") {
             ContentView()
                 .environment(store)
                 .frame(minWidth: 1040, minHeight: 680)
         }
         .windowResizability(.contentMinSize)
-        .commands { PaletteCommands(store: store) }
+        .commands { PaletteCommands(store: store, menuBarVisible: $menuBarVisible) }
+
+        MenuBarExtra("SwiftColor", systemImage: "eyedropper.halffull", isInserted: $menuBarVisible) {
+            MenuBarPanel().environment(store)
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
 /// Menu « Palette » et raccourcis du générateur.
 struct PaletteCommands: Commands {
     let store: Store
+    @Binding var menuBarVisible: Bool
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -53,6 +70,9 @@ struct PaletteCommands: Commands {
                 .keyboardShortcut("s")
             Button("Exporter…") { store.exportGenerator() }
                 .keyboardShortcut("e")
+        }
+        CommandGroup(after: .toolbar) {
+            Toggle("Icône dans la barre de menus", isOn: $menuBarVisible)
         }
         CommandMenu("Outils") {
             // ⌘1 à ⌘9 pour les neuf premières pages ; les suivantes n'ont pas de raccourci.

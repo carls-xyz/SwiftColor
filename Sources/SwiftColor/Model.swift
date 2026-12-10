@@ -52,6 +52,15 @@ struct SavedPalette: Identifiable, Codable, Equatable {
     var rgbs: [RGB] { colors.compactMap { RGB(hex: $0) } }
 }
 
+/// Une couleur prise à la pipette, pour l'historique.
+struct PickedColor: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var hex: String
+    var date = Date()
+
+    var rgb: RGB { RGB(hex: hex) ?? RGB(0, 0, 0) }
+}
+
 private struct SavedState: Codable {
     var generator: [GenColor]
     var method: GenMethod
@@ -59,12 +68,17 @@ private struct SavedState: Codable {
     var history: [[String]]
     /// Absent des sauvegardes faites avant la page Typo.
     var typo: TypoSettings?
+    /// Absent des sauvegardes faites avant l'historique de la pipette.
+    var picks: [PickedColor]?
 }
 
 /// État de l'app. Générateur, bibliothèque et historique sont sauvegardés dans
 /// ~/Library/Application Support/SwiftColor/state.json.
 @Observable
 final class Store {
+    /// Instance unique de l'app : la fenêtre, la barre de menus et le raccourci global la partagent.
+    static let shared = Store()
+
     static let minColors = 2
     static let maxColors = 10
 
@@ -77,6 +91,9 @@ final class Store {
     var history: [[String]] = []
     var vision: CM.CVDType = .normal
     var typo = TypoSettings()
+    /// Couleurs prises à la pipette, la plus récente en premier.
+    var picks: [PickedColor] = []
+    static let maxPicks = 60
 
     var undoStack: [[GenColor]] = []
     var redoStack: [[GenColor]] = []
@@ -129,6 +146,7 @@ final class Store {
             library = s.library
             history = s.history
             if let t = s.typo { typo = t }
+            picks = s.picks ?? []
             return
         }
         // Première version de l'app : une seule palette dans palette.json, reprise dans la bibliothèque.
@@ -140,7 +158,7 @@ final class Store {
     }
 
     func save() {
-        let s = SavedState(generator: generator, method: method, library: library, history: history, typo: typo)
+        let s = SavedState(generator: generator, method: method, library: library, history: history, typo: typo, picks: picks)
         if let data = try? JSONEncoder().encode(s) {
             try? data.write(to: folder.appendingPathComponent("state.json"), options: .atomic)
         }
@@ -317,24 +335,53 @@ final class Store {
 
     // MARK: Divers
 
-    /// Pipette système macOS : les fenêtres de l'app disparaissent pendant le choix, puis reviennent.
-    func pickFromScreen() {
-        let hidden = NSApp.windows.filter { $0.isVisible }
+    /// Pipette système macOS.
+    /// Depuis la fenêtre (`hideWindows`), les fenêtres de l'app s'effacent pendant le choix puis reviennent.
+    /// Depuis la barre de menus ou le raccourci global, rien ne bouge et l'app reste en arrière-plan.
+    func pickFromScreen(hideWindows: Bool = true) {
+        let hidden = hideWindows ? NSApp.windows.filter { $0.isVisible && !($0 is NSPanel) } : []
         hidden.forEach { $0.orderOut(nil) }
+        // Le panneau de la barre de menus se ferme toujours avant la loupe.
+        NSApp.windows.filter { $0.isVisible && $0 is NSPanel }.forEach { $0.orderOut(nil) }
 
         let s = NSColorSampler()
         sampler = s
-        // Petite pause pour laisser les fenêtres disparaître avant d'afficher la loupe.
+        // Petite pause pour laisser les fenêtres (ou le panneau de la barre de menus) disparaître avant la loupe.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
             s.show { [weak self] color in
                 DispatchQueue.main.async {
-                    hidden.forEach { $0.makeKeyAndOrderFront(nil) }
-                    NSApp.activate(ignoringOtherApps: true)
-                    if let color, let rgb = RGB(nsColor: color) { self?.base = rgb }
+                    if hideWindows {
+                        hidden.forEach { $0.makeKeyAndOrderFront(nil) }
+                        NSApp.activate(ignoringOtherApps: true)
+                    }
+                    if let color, let rgb = RGB(nsColor: color) { self?.picked(rgb, fromMenuBar: !hideWindows) }
                     self?.sampler = nil
                 }
             }
         }
+    }
+
+    /// Une couleur vient d'être prise : elle devient la couleur courante et entre dans l'historique.
+    /// Depuis la barre de menus, son code est copié si le réglage est activé.
+    func picked(_ rgb: RGB, fromMenuBar: Bool) {
+        base = rgb
+        if picks.first?.hex != rgb.hex { picks.insert(PickedColor(hex: rgb.hex), at: 0) }
+        if picks.count > Store.maxPicks { picks.removeLast(picks.count - Store.maxPicks) }
+        if fromMenuBar, UserDefaults.standard.bool(forKey: Prefs.copyAfterPick) {
+            let format = PickFormat(rawValue: UserDefaults.standard.string(forKey: Prefs.pickFormat) ?? "") ?? .hex
+            copy(format.text(rgb))
+        }
+        save()
+    }
+
+    func removePick(_ id: UUID) {
+        picks.removeAll { $0.id == id }
+        save()
+    }
+
+    func clearPicks() {
+        picks.removeAll()
+        save()
     }
 
     func copy(_ text: String) {
