@@ -65,7 +65,7 @@ final class Store {
     static let maxColors = 10
 
     var tool: Tool = .generator
-    var base: RGB = RGB(42, 111, 106)
+    var base: RGB = RGB(47, 128, 250)   // le bleu de la pipette de l’icône
 
     var generator: [GenColor] = []
     var method: GenMethod = .auto

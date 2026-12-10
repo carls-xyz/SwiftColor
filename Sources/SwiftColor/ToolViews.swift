@@ -129,7 +129,7 @@ struct ImageView: View {
 
 struct ContrastView: View {
     @Environment(Store.self) private var store
-    @State private var text = RGB(42, 111, 106)
+    @State private var text = RGB(47, 128, 250)
     @State private var bg = RGB(255, 255, 255)
     @State private var fix: RGB?
     @State private var tried = false

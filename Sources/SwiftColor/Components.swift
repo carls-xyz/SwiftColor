@@ -8,7 +8,8 @@ extension NSColor {
     }
 }
 
-/// Jetons de l'interface : neutres « papier » légèrement chauds, un seul accent (le teal de l'icône).
+/// Jetons de l'interface : neutres « papier » légèrement chauds, un seul accent : le bleu de la pipette
+/// de l'icône (#2F80FA), décliné pour rester lisible (≥ 4,5:1) selon l'usage.
 enum Theme {
     static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -16,10 +17,16 @@ enum Theme {
         })
     }
 
-    /// Remplissage des boutons principaux et sélection (texte blanc : 6,2:1).
-    static let tint = Color(nsColor: NSColor(hex: 0x2A6F6A))
-    /// Accent utilisé comme couleur de texte (lisible sur les deux thèmes).
-    static let accentText = dynamic(0x2A6F6A, 0x7CCBC4)
+    /// Remplissage des boutons principaux (texte blanc : 4,75:1).
+    static let tint = Color(nsColor: NSColor(hex: 0x1A6EE6))
+    /// Accent utilisé comme couleur de texte : 5,66:1 sur le fond clair, 5,18:1 sur le fond sombre.
+    static let accentText = dynamic(0x0059D0, 0x3889FF)
+    /// Fond d'une ligne sélectionnée : l'accent à 10 % (clair) ou 16 % (sombre),
+    /// pour que le texte d'accent y garde 4,6:1.
+    static let selection = Color(nsColor: NSColor(name: nil) { appearance in
+        let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        return NSColor(hex: 0x1A6EE6).withAlphaComponent(dark ? 0.16 : 0.10)
+    })
     static let canvas = dynamic(0xF4F3EF, 0x19191B)
     static let raised = dynamic(0xFBFAF7, 0x232326)
     static let sidebar = dynamic(0xECEAE4, 0x141416)
@@ -218,7 +225,7 @@ struct ChoiceRow: View {
             .foregroundStyle(selected ? Theme.accentText : Color.primary)
             .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
             .padding(.horizontal, 8)
-            .background(selected ? Theme.tint.opacity(0.16) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+            .background(selected ? Theme.selection : Color.clear, in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
