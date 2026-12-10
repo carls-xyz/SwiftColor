@@ -41,6 +41,8 @@ struct TypoView: View {
 
             Suggestions(heading: t.heading, bodyFont: $store.typo.body)
 
+            ImageFontMatcher()
+
             // Spécimen : chaque pas de l'échelle, sur les couleurs de la palette du générateur.
             VStack(alignment: .leading, spacing: 14) {
                 // Tailles réelles (pas de réduction pour tenir sur une ligne) : un titre trop long revient à la ligne.

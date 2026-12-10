@@ -91,8 +91,10 @@ enum Fonts {
                 }
                 let langs = Set((CTFontCopySupportedLanguages(font as CTFont) as? [String]) ?? [])
                 let otherScripts: Set<String> = ["ar", "fa", "ur", "he", "yi", "ka", "hy", "el", "ru", "uk", "bg", "sr", "mk", "be"]
+                // Une police arabe ou hébraïque qui couvre peu de langues latines est faite d'abord pour son alphabet.
+                let fewLatin = langs.subtracting(otherScripts).count < 40
                 let latinFirst = langs.contains("fr") && langs.isDisjoint(with: primaryNonLatin)
-                    && !(langs.contains("he") && langs.subtracting(otherScripts).count < 40)
+                    && !(fewLatin && !langs.isDisjoint(with: ["he", "ar", "fa", "ur"]))
                 return FontFamily(name: name, style: style, xHeight: Double(font.xHeight / font.pointSize),
                                   hasItalic: italic, latinFirst: latinFirst)
             }
