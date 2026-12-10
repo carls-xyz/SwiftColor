@@ -52,13 +52,3 @@ Les palettes sont enregistrées dans `~/Library/Application Support/SwiftColor/`
 | `*View.swift`, `Components.swift` | Interface |
 
 L'icône vient de `Icon/source.webp` : `Icon/make-icns.sh` la place sur la grille d'icône macOS (`Icon/fit-icon.swift`) et génère le `.icns`.
-
-## Crédits
-
-- Noms de couleurs : [color-names](https://github.com/meodai/color-names) de David Aerne, sous licence MIT (`Resources/colornames-LICENSE.txt`).
-- Fonctions inspirées de [Suisai](https://suisai.design) et de [Coolors](https://coolors.co). Aucun code ni aucune ressource de ces produits n'est repris.
-- Développé avec l'aide de Claude Code.
-
-## Licence
-
-Code sous licence [MIT](LICENSE). La liste de noms de couleur garde sa propre licence MIT (`Resources/colornames-LICENSE.txt`).
