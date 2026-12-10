@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum ExportKind: String, CaseIterable, Identifiable {
-    case css, scss, tailwind, gradient, json, swift, kotlin, svg, gpl, hexList, ase, png
+    case css, scss, tailwind, gradient, json, swift, kotlin, svg, gpl, hexList, ase, clr, png
 
     var id: String { rawValue }
 
@@ -19,6 +19,7 @@ enum ExportKind: String, CaseIterable, Identifiable {
         case .gpl: return "GIMP, Inkscape (.gpl)"
         case .hexList: return "Liste de codes HEX"
         case .ase: return "Adobe (.ase)"
+        case .clr: return "Palette macOS (.clr)"
         case .png: return "Image PNG"
         }
     }
@@ -34,16 +35,18 @@ enum ExportKind: String, CaseIterable, Identifiable {
         case .gpl: return "gpl"
         case .hexList: return "txt"
         case .ase: return "ase"
+        case .clr: return "clr"
         case .png: return "png"
         }
     }
 
-    var isText: Bool { self != .ase && self != .png }
+    var isText: Bool { self != .ase && self != .png && self != .clr }
 
     var detail: String {
         switch self {
         case .ase: return "Fichier Adobe Swatch Exchange, à importer dans Illustrator, Photoshop ou InDesign. Chaque couleur y est nommée."
         case .png: return "Image de 1200 × 600 px avec chaque couleur, son code et son nom."
+        case .clr: return "Liste de couleurs macOS : elle apparaît dans le sélecteur de couleurs du système (onglet Palettes), dans Pages, Keynote, Xcode et toute app qui l'utilise. « Ajouter au sélecteur » l'installe directement."
         default: return ""
         }
     }
@@ -158,7 +161,7 @@ enum Export {
             return "GIMP Palette\nName: SwiftColor\nColumns: \(colors.count)\n#\n" + lines.joined(separator: "\n") + "\n"
         case .hexList:
             return colors.map(\.hex).joined(separator: "\n")
-        case .ase, .png:
+        case .ase, .png, .clr:
             return ""
         }
     }
@@ -184,6 +187,38 @@ enum Export {
             u16(2)   // couleur « normale » (ni globale ni ton direct)
         }
         return d
+    }
+
+    /// Liste de couleurs macOS (.clr), nommée comme la palette.
+    static func colorList(_ colors: [RGB], name: String) -> NSColorList {
+        let list = NSColorList(name: name)
+        for item in named(colors) {
+            list.setColor(NSColor(srgbRed: item.rgb.r / 255, green: item.rgb.g / 255, blue: item.rgb.b / 255, alpha: 1), forKey: item.label)
+        }
+        return list
+    }
+
+    static func clr(_ colors: [RGB], name: String) -> Data? {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".clr")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        guard (try? colorList(colors, name: name).write(to: tmp)) != nil else { return nil }
+        return try? Data(contentsOf: tmp)
+    }
+
+    /// Installe la palette dans ~/Library/Colors, où le sélecteur de couleurs de macOS la trouve.
+    /// Ne remplace jamais une liste existante : « Nom (2) », « Nom (3) »… Renvoie le nom donné à la liste.
+    static func installColorList(_ colors: [RGB], name: String) throws -> String {
+        let dir = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Colors", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let clean = name.replacingOccurrences(of: "/", with: "-").trimmingCharacters(in: .whitespaces)
+        var final = clean.isEmpty ? "SwiftColor" : clean
+        var n = 1
+        while FileManager.default.fileExists(atPath: dir.appendingPathComponent(final + ".clr").path) {
+            n += 1
+            final = "\(clean) (\(n))"
+        }
+        try colorList(colors, name: final).write(to: dir.appendingPathComponent(final + ".clr"))
+        return final
     }
 
     @MainActor

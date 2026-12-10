@@ -30,6 +30,12 @@ struct ContentView: View {
         .sheet(isPresented: $store.showExport) { ExportSheet().tint(Theme.tint) }
         .sheet(isPresented: $store.showAdjust) { AdjustSheet().tint(Theme.tint) }
         .sheet(isPresented: $store.showSave) { SaveSheet().tint(Theme.tint) }
+        .sheet(item: $store.pendingImport) { ImportSheet(palette: $0).tint(Theme.tint) }
+        .alert("Import impossible", isPresented: Binding(get: { store.importError != nil }, set: { if !$0 { store.importError = nil } })) {
+            Button("OK") { store.importError = nil }
+        } message: {
+            Text(store.importError ?? "")
+        }
     }
 
     @ViewBuilder

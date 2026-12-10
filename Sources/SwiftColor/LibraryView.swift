@@ -6,11 +6,16 @@ struct LibraryView: View {
     var body: some View {
         @Bindable var store = store
         ScrollPage {
-            PageHeader(
-                title: "Bibliothèque",
-                subtitle: store.library.isEmpty ? nil
-                    : "\(store.library.count) palette\(store.library.count > 1 ? "s" : "") enregistrée\(store.library.count > 1 ? "s" : "")"
-            )
+            HStack(alignment: .top) {
+                PageHeader(
+                    title: "Bibliothèque",
+                    subtitle: store.library.isEmpty ? nil
+                        : "\(store.library.count) palette\(store.library.count > 1 ? "s" : "") enregistrée\(store.library.count > 1 ? "s" : "")"
+                )
+                Spacer()
+                Button("Importer…") { store.openImportPanel() }
+                    .help("Palette Adobe (.ase), GIMP (.gpl), macOS (.clr) ou fichier CSS, SCSS, JSON… (⌘O) ; tu peux aussi déposer le fichier ici")
+            }
 
             if store.library.isEmpty {
                 Panel {
@@ -20,6 +25,11 @@ struct LibraryView: View {
                             Text("Dans le générateur,").foregroundStyle(.secondary)
                             KeyCap("⌘S")
                             Text("enregistre la palette en cours ici.").foregroundStyle(.secondary)
+                        }
+                        HStack(spacing: 6) {
+                            Text("Pour reprendre une palette existante,").foregroundStyle(.secondary)
+                            KeyCap("⌘O")
+                            Text("ou dépose un fichier .ase, .gpl, .clr, CSS ou JSON sur cette page.").foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -45,6 +55,11 @@ struct LibraryView: View {
             }
         }
         .onChange(of: store.library) { _, _ in store.save() }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first else { return false }
+            store.importFile(url)
+            return true
+        }
     }
 }
 

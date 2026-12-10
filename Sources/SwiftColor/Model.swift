@@ -87,6 +87,9 @@ final class Store {
     var exportTitle = "Palette"
     var showAdjust = false
     var showSave = false
+    /// Palette lue dans un fichier, en attente d'être enregistrée ou ouverte.
+    var pendingImport: ImportedPalette?
+    var importError: String?
 
     @ObservationIgnored private var sampler: NSColorSampler?
 
@@ -276,6 +279,31 @@ final class Store {
 
     func clearHistory() {
         history.removeAll()
+        save()
+    }
+
+    // MARK: Import
+
+    func openImportPanel() {
+        let panel = NSOpenPanel()
+        panel.message = "Palette Adobe (.ase), GIMP (.gpl), macOS (.clr), ou fichier texte : CSS, SCSS, JSON, Tailwind…"
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        importFile(url)
+    }
+
+    func importFile(_ url: URL) {
+        do {
+            pendingImport = try PaletteImport.load(url: url)
+        } catch {
+            importError = error.localizedDescription
+        }
+    }
+
+    func saveImported(_ p: ImportedPalette, name: String) {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        library.insert(SavedPalette(name: n.isEmpty ? p.name : n, colors: p.colors.map(\.rgb.hex)), at: 0)
         save()
     }
 

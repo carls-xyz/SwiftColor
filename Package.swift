@@ -5,6 +5,7 @@ let package = Package(
     name: "SwiftColor",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "SwiftColor", path: "Sources/SwiftColor")
+        .executableTarget(name: "SwiftColor", path: "Sources/SwiftColor"),
+        .testTarget(name: "SwiftColorTests", dependencies: ["SwiftColor"], path: "Tests/SwiftColorTests")
     ]
 )

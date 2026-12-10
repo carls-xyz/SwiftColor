@@ -55,6 +55,17 @@ struct ExportSheet: View {
                     Spacer()
                     Button("Fermer") { dismiss() }.keyboardShortcut(.cancelAction)
                     if kind.isText { CopyButton(text: text) }
+                    if kind == .clr {
+                        Button("Ajouter au sélecteur macOS") {
+                            do {
+                                let n = try Export.installColorList(colors, name: store.exportTitle)
+                                message = "Ajoutée au sélecteur de couleurs de macOS : onglet Palettes, liste « \(n) »."
+                            } catch {
+                                message = "Échec de l'ajout : \(error.localizedDescription)"
+                            }
+                        }
+                        .help("Installe la palette dans ~/Library/Colors")
+                    }
                     Button("Enregistrer…") { saveFile(colors) }
                         .buttonStyle(.borderedProminent)
                 }
@@ -86,6 +97,7 @@ struct ExportSheet: View {
         switch kind {
         case .png: data = Export.png(colors)
         case .ase: data = Export.ase(colors)
+        case .clr: data = Export.clr(colors, name: store.exportTitle)
         default: data = Export.text(kind, colors).data(using: .utf8)
         }
         guard let data else {

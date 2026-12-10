@@ -26,7 +26,9 @@ Boîte à outils couleur pour macOS, native (SwiftUI) et entièrement locale : g
 - Dégradés (sRGB ou OKLab) avec leur code CSS, et mélange de deux couleurs façon peinture (approximation perceptive, pas une simulation spectrale).
 - Plus de 32 000 noms de couleur : chaque couleur reçoit le nom le plus proche.
 
-**Exports** : CSS, SCSS, Tailwind v4, dégradé CSS, JSON, SwiftUI, Kotlin (Android), SVG, palette GIMP / Inkscape, Adobe Swatch Exchange (.ase), image PNG.
+**Exports** : CSS, SCSS, Tailwind v4, dégradé CSS, JSON, SwiftUI, Kotlin (Android), SVG, palette GIMP / Inkscape, Adobe Swatch Exchange (.ase), palette macOS (.clr, installable directement dans le sélecteur de couleurs du système), image PNG.
+
+**Import** (⌘O, ou glisser un fichier sur la Bibliothèque) : Adobe (.ase, couleurs RVB, CMJN, Lab ou grises), GIMP (.gpl), macOS (.clr) et tout fichier texte (CSS, SCSS, Tailwind, JSON, Kotlin…), dont les couleurs `#hex`, `rgb()`, `hsl()` et `oklch()` sont reprises avec le nom de leur variable.
 
 ## Installer
 
@@ -37,6 +39,8 @@ git clone https://github.com/carls-xyz/SwiftColor.git
 cd SwiftColor
 ./build-app.sh
 ```
+
+Pour lancer les tests : `swift test`.
 
 Le script compile l'app, la signe pour un usage local et l'installe dans `~/Applications/SwiftColor.app`. Elle n'est pas distribuée sur l'App Store.
 
@@ -51,6 +55,8 @@ Les palettes sont enregistrées dans `~/Library/Application Support/SwiftColor/`
 | `ColorNames.swift` | Chargement de la liste de noms et recherche du nom le plus proche |
 | `Fonts.swift` | Polices du Mac, suggestions d'associations, échelle typographique |
 | `FontMatch.swift` | Recherche de police par image (lecture Vision, comparaison des formes) |
+| `PaletteImport.swift` | Lecture des palettes (.ase, .gpl, .clr, fichiers texte) |
+| `Tests/` | Calculs, générateur, échelle typo, allers-retours export / import de chaque format |
 | `Export.swift` | Formats d'export, dont l'écriture binaire du `.ase` |
 | `Model.swift` | État de l'app, annuler / rétablir, bibliothèque, sauvegarde |
 | `*View.swift`, `Components.swift` | Interface |

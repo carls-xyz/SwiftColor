@@ -27,7 +27,10 @@ struct PaletteCommands: Commands {
     let store: Store
 
     var body: some Commands {
-        CommandGroup(replacing: .newItem) {}
+        CommandGroup(replacing: .newItem) {
+            Button("Importer une palette…") { store.openImportPanel() }
+                .keyboardShortcut("o")
+        }
         // ⌘Z / ⇧⌘Z annulent les changements de palette (le générateur garde 100 étapes).
         CommandGroup(replacing: .undoRedo) {
             Button("Annuler") { store.undo() }
