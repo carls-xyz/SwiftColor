@@ -43,11 +43,18 @@ struct TypoView: View {
 
             // Spécimen : chaque pas de l'échelle, sur les couleurs de la palette du générateur.
             VStack(alignment: .leading, spacing: 14) {
+                // Tailles réelles (pas de réduction pour tenir sur une ligne) : un titre trop long revient à la ligne.
                 ForEach(steps.filter { $0.exponent > 0 }) { s in
-                    Text(s.exponent >= 4 ? "Des couleurs qui tiennent ensemble" : "Une palette, deux polices, une échelle")
-                        .font(Fonts.font(t.heading, size: s.px, weight: s.id == "lead" ? 400 : t.headingWeight))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                    HStack(alignment: .firstTextBaseline, spacing: 16) {
+                        Text(s.label)
+                            .font(.system(size: 11).monospacedDigit())
+                            .opacity(0.5)
+                            .frame(width: 44, alignment: .leading)
+                        Text(s.id == "lead" ? "Un chapô pour introduire la page" : "Des couleurs bien choisies")
+                            .font(Fonts.font(t.heading, size: s.px, weight: s.id == "lead" ? 400 : t.headingWeight))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 Text("Texte courant d'exemple pour juger la lecture : une ligne de longueur habituelle, avec des accents, des chiffres comme 2026 et une ponctuation « française » ; l'œil doit glisser sans accroc.")
                     .font(Fonts.font(t.body, size: t.base))
@@ -151,7 +158,7 @@ private struct Suggestions: View {
             if list.isEmpty {
                 Text("Aucune suggestion pour cette police.").foregroundStyle(.secondary)
             } else {
-                HStack(spacing: 8) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 8, alignment: .top)], alignment: .leading, spacing: 8) {
                     ForEach(list) { f in
                         Button { bodyFont = f.name } label: {
                             VStack(alignment: .leading, spacing: 2) {
@@ -159,7 +166,7 @@ private struct Suggestions: View {
                                 Text(f.name).font(.caption).lineLimit(1)
                                 Text(f.style.rawValue).font(.caption2).foregroundStyle(.secondary)
                             }
-                            .frame(width: 112, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(10)
                             .background(f.name == bodyFont ? Theme.selection : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
                             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.hairline))
