@@ -202,7 +202,10 @@ struct MenuBarPanel: View {
                 store.tool = .color
                 openApp()
             }
-            Button("Ajouter au générateur") { store.append(p.rgb) }
+            Button("Ajouter au générateur") {
+                store.addToGenerator(p.rgb)
+                openApp()
+            }
                 .disabled(store.generator.count >= Store.maxColors)
             Divider()
             Button("Retirer de l'historique") { store.removePick(p.id) }

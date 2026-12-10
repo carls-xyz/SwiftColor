@@ -117,7 +117,7 @@ struct ColorContextMenu: View {
     var body: some View {
         Button("Copier \(rgb.hex)") { store.copy(rgb.hex) }
         Button("Ouvrir dans Couleur") { store.base = rgb; store.tool = .color }
-        Button("Ajouter au générateur") { store.append(rgb) }
+        Button("Ajouter au générateur") { store.addToGenerator(rgb) }
             .disabled(store.generator.count >= Store.maxColors)
     }
 }

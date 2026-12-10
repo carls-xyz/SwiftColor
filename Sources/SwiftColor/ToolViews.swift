@@ -377,7 +377,7 @@ struct MixView: View {
                     Text("Simple interpolation RVB, pour comparer").font(.callout).foregroundStyle(.secondary).padding(.top, 8)
                     Strip(colors: CM.ramp(a, other, n: 9, oklab: false), height: 28)
                     HStack {
-                        Button("Ajouter au générateur") { store.append(result) }
+                        Button("Ajouter au générateur") { store.addToGenerator(result) }
                             .disabled(store.generator.count >= Store.maxColors)
                         CopyButton(text: result.hex, label: "Copier \(result.hex)")
                     }

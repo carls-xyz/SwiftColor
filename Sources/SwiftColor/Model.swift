@@ -260,6 +260,12 @@ final class Store {
         return true
     }
 
+    /// Bouton « Ajouter au générateur » : ajoute la couleur et affiche le générateur pour la voir en place.
+    func addToGenerator(_ c: RGB) {
+        guard append(c) else { return }
+        tool = .generator
+    }
+
     /// Remplace le générateur par ces couleurs (10 au plus) et l'affiche.
     func replaceGenerator(with colors: [RGB]) {
         guard !colors.isEmpty else { return }

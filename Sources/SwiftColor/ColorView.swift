@@ -25,7 +25,7 @@ struct ColorView: View {
                 Button { store.pickFromScreen() } label: { Label("Pipette écran", systemImage: "eyedropper") }
                     .help("Prendre une couleur n'importe où à l'écran")
                 Spacer()
-                Button("Ajouter au générateur") { store.append(c) }
+                Button("Ajouter au générateur") { store.addToGenerator(c) }
                     .disabled(store.generator.count >= Store.maxColors)
                     .help(store.generator.count >= Store.maxColors ? "Le générateur a déjà 10 couleurs" : "Ajouter cette couleur au générateur")
             }
