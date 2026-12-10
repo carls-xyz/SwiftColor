@@ -21,6 +21,7 @@ Boîte à outils couleur pour macOS, native (SwiftUI) et entièrement locale : g
 - Extraction des couleurs dominantes d'une image (k-means), ou d'un pixel au clic.
 - Contraste WCAG 2.2, proposition d'une variante qui passe, grille de contraste de toute la palette.
 - Simulation de daltonisme (protanopie, deutéranopie, tritanopie, achromatopsie).
+- Typo : associer une police de titre et une police de texte parmi celles du Mac (avec des suggestions), générer une échelle de tailles (fixe ou fluide) et l'exporter en CSS ou Tailwind v4.
 - Dégradés (sRGB ou OKLab) avec leur code CSS, et mélange de deux couleurs façon peinture (approximation perceptive, pas une simulation spectrale).
 - Plus de 32 000 noms de couleur : chaque couleur reçoit le nom le plus proche.
 
@@ -47,6 +48,7 @@ Les palettes sont enregistrées dans `~/Library/Application Support/SwiftColor/`
 | `ColorMath.swift` | Conversions (sRGB, HSL, OKLab, OKLCH), gamut, contraste WCAG, simulation de daltonisme |
 | `Generator.swift` | Génération de palettes, nuances, harmonies, échelle 50–950 |
 | `ColorNames.swift` | Chargement de la liste de noms et recherche du nom le plus proche |
+| `Fonts.swift` | Polices du Mac, suggestions d'associations, échelle typographique |
 | `Export.swift` | Formats d'export, dont l'écriture binaire du `.ase` |
 | `Model.swift` | État de l'app, annuler / rétablir, bibliothèque, sauvegarde |
 | `*View.swift`, `Components.swift` | Interface |
