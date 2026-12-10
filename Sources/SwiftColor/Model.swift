@@ -9,6 +9,7 @@ enum Tool: String, CaseIterable, Identifiable {
     case color = "Couleur"
     case image = "Image"
     case contrast = "Contraste"
+    case typo = "Typo"
     case gradient = "Dégradé"
     case mix = "Mélange"
     case names = "Noms de couleurs"
@@ -16,7 +17,7 @@ enum Tool: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     static let paletteTools: [Tool] = [.generator, .library, .preview]
-    static let colorTools: [Tool] = [.color, .image, .contrast, .gradient, .mix, .names]
+    static let colorTools: [Tool] = [.color, .image, .contrast, .typo, .gradient, .mix, .names]
 
     var icon: String {
         switch self {
@@ -26,6 +27,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .color: return "eyedropper"
         case .image: return "photo"
         case .contrast: return "textformat"
+        case .typo: return "textformat.size"
         case .gradient: return "drop.halffull"
         case .mix: return "paintpalette"
         case .names: return "list.bullet"
@@ -55,6 +57,8 @@ private struct SavedState: Codable {
     var method: GenMethod
     var library: [SavedPalette]
     var history: [[String]]
+    /// Absent des sauvegardes faites avant la page Typo.
+    var typo: TypoSettings?
 }
 
 /// État de l'app. Générateur, bibliothèque et historique sont sauvegardés dans
@@ -72,6 +76,7 @@ final class Store {
     var library: [SavedPalette] = []
     var history: [[String]] = []
     var vision: CM.CVDType = .normal
+    var typo = TypoSettings()
 
     var undoStack: [[GenColor]] = []
     var redoStack: [[GenColor]] = []
@@ -120,6 +125,7 @@ final class Store {
             method = s.method
             library = s.library
             history = s.history
+            if let t = s.typo { typo = t }
             return
         }
         // Première version de l'app : une seule palette dans palette.json, reprise dans la bibliothèque.
@@ -131,7 +137,7 @@ final class Store {
     }
 
     func save() {
-        let s = SavedState(generator: generator, method: method, library: library, history: history)
+        let s = SavedState(generator: generator, method: method, library: library, history: history, typo: typo)
         if let data = try? JSONEncoder().encode(s) {
             try? data.write(to: folder.appendingPathComponent("state.json"), options: .atomic)
         }

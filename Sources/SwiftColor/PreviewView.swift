@@ -20,7 +20,7 @@ struct PreviewView: View {
         let c = { (r: Role) -> RGB in pal.isEmpty ? RGB(0, 0, 0) : pal[min(roles[r] ?? 0, pal.count - 1)] }
 
         ScrollPage {
-            PageHeader(title: "Aperçu", subtitle: "La palette du générateur sur une interface d'exemple, au texte fictif")
+            PageHeader(title: "Aperçu", subtitle: "La palette du générateur et la typo de la page Typo sur une interface d'exemple, au texte fictif")
 
             HStack(spacing: 12) {
                 ForEach(Role.allCases) { role in
@@ -43,7 +43,7 @@ struct PreviewView: View {
                     .disabled(overrides.isEmpty)
             }
 
-            MockInterface(bg: c(.background), surface: c(.surface), text: c(.text), accent: c(.accent), accent2: c(.accent2))
+            MockInterface(bg: c(.background), surface: c(.surface), text: c(.text), accent: c(.accent), accent2: c(.accent2), typo: store.typo)
 
             Panel {
                 VStack(alignment: .leading, spacing: 6) {
@@ -95,6 +95,11 @@ struct PreviewView: View {
 /// Interface d'exemple : barre de navigation, titre, boutons, graphique, cartes.
 private struct MockInterface: View {
     let bg: RGB, surface: RGB, text: RGB, accent: RGB, accent2: RGB
+    let typo: TypoSettings
+
+    /// Police de titre (graisse de la page Typo) et police de texte.
+    private func h(_ size: CGFloat) -> Font { Fonts.font(typo.heading, size: size, weight: typo.headingWeight) }
+    private func b(_ size: CGFloat, _ weight: Int = 400) -> Font { Fonts.font(typo.body, size: size, weight: weight) }
 
     var body: some View {
         let ink = text.color
@@ -102,12 +107,12 @@ private struct MockInterface: View {
             HStack(spacing: 20) {
                 HStack(spacing: 8) {
                     RoundedRectangle(cornerRadius: 4).fill(accent.color).frame(width: 18, height: 18)
-                    Text("Atelier").font(.system(size: 15, weight: .medium))
+                    Text("Atelier").font(h(15))
                 }
                 Spacer()
-                ForEach(["Projets", "Palettes", "À propos"], id: \.self) { Text($0).font(.system(size: 13)).opacity(0.75) }
+                ForEach(["Projets", "Palettes", "À propos"], id: \.self) { Text($0).font(b(13)).opacity(0.75) }
                 Text("Connexion")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(b(13, 500))
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(ink.opacity(0.25)))
             }
@@ -119,19 +124,19 @@ private struct MockInterface: View {
             HStack(alignment: .top, spacing: 32) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Des couleurs qui tiennent ensemble")
-                        .font(.system(size: 30, weight: .medium))
+                        .font(h(30))
                     Text("Texte d'exemple pour juger la lecture d'un paragraphe courant sur le fond, avec une longueur de ligne habituelle.")
-                        .font(.system(size: 14))
+                        .font(b(14))
                         .opacity(0.8)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 12) {
                         Text("Action principale")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(b(13, 500))
                             .foregroundStyle(accent.textOn)
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .background(accent.color, in: RoundedRectangle(cornerRadius: 8))
                         Text("Secondaire")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(b(13, 500))
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(ink.opacity(0.3)))
                     }
@@ -141,7 +146,7 @@ private struct MockInterface: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Graphique d'exemple").font(.system(size: 13, weight: .medium))
+                    Text("Graphique d'exemple").font(h(13))
                     HStack(alignment: .bottom, spacing: 10) {
                         ForEach(Array([0.45, 0.7, 0.55, 0.95, 0.6, 0.8].enumerated()), id: \.offset) { i, h in
                             RoundedRectangle(cornerRadius: 3)
@@ -150,7 +155,7 @@ private struct MockInterface: View {
                         }
                     }
                     .frame(height: 120, alignment: .bottom)
-                    Text("Données fictives").font(.system(size: 11)).opacity(0.6)
+                    Text("Données fictives").font(b(11)).opacity(0.6)
                 }
                 .foregroundStyle(ink)
                 .padding(20)
@@ -162,8 +167,8 @@ private struct MockInterface: View {
                 ForEach(["Carte un", "Carte deux", "Carte trois"], id: \.self) { title in
                     VStack(alignment: .leading, spacing: 8) {
                         RoundedRectangle(cornerRadius: 3).fill(title == "Carte un" ? accent.color : accent2.color).frame(width: 32, height: 4)
-                        Text(title).font(.system(size: 14, weight: .medium))
-                        Text("Une courte description d'exemple.").font(.system(size: 12)).opacity(0.75)
+                        Text(title).font(h(14))
+                        Text("Une courte description d'exemple.").font(b(12)).opacity(0.75)
                     }
                     .foregroundStyle(ink)
                     .padding(16)

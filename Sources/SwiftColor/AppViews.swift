@@ -41,6 +41,7 @@ struct ContentView: View {
         case .color: ColorView()
         case .image: ImageView()
         case .contrast: ContrastView()
+        case .typo: TypoView()
         case .gradient: GradientView()
         case .mix: MixView()
         case .names: NamesView()

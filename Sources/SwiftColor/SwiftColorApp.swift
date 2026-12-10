@@ -52,9 +52,14 @@ struct PaletteCommands: Commands {
                 .keyboardShortcut("e")
         }
         CommandMenu("Outils") {
+            // ⌘1 à ⌘9 pour les neuf premières pages ; les suivantes n'ont pas de raccourci.
             ForEach(Array(Tool.allCases.enumerated()), id: \.element) { i, t in
-                Button(t.rawValue) { store.tool = t }
-                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+                if i < 9 {
+                    Button(t.rawValue) { store.tool = t }
+                        .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+                } else {
+                    Button(t.rawValue) { store.tool = t }
+                }
             }
         }
     }
