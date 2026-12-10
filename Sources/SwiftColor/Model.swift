@@ -343,27 +343,35 @@ final class Store {
 
     // MARK: Divers
 
-    /// Pipette système macOS.
-    /// Depuis la fenêtre (`hideWindows`), les fenêtres de l'app s'effacent pendant le choix puis reviennent.
-    /// Depuis la barre de menus ou le raccourci global, rien ne bouge et l'app reste en arrière-plan.
-    func pickFromScreen(hideWindows: Bool = true) {
-        let hidden = hideWindows ? NSApp.windows.filter { $0.isVisible && !($0 is NSPanel) } : []
-        hidden.forEach { $0.orderOut(nil) }
+    /// Pipette système macOS. Toute l'app s'efface pendant le choix (fenêtre et panneau de la barre de menus),
+    /// pour ne masquer aucune partie de l'écran, puis revient comme elle était.
+    /// `fromWindow` : lancée depuis la fenêtre (elle revient au premier plan) ; sinon depuis la barre de menus
+    /// ou le raccourci global (l'app ne revient au premier plan que si « ouvrir après la pipette » est activé).
+    func pickFromScreen(hideWindows fromWindow: Bool = true) {
         // Le panneau de la barre de menus se ferme toujours avant la loupe.
         NSApp.windows.filter { $0.isVisible && $0 is NSPanel }.forEach { $0.orderOut(nil) }
+        // Masquer l'app entière : macOS garde l'ordre des fenêtres et les rend telles quelles au retour.
+        let wasHidden = NSApp.isHidden
+        if !wasHidden { NSApp.hide(nil) }
 
         let s = NSColorSampler()
         sampler = s
-        // Petite pause pour laisser les fenêtres (ou le panneau de la barre de menus) disparaître avant la loupe.
+        // Petite pause pour laisser les fenêtres disparaître avant la loupe.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
             s.show { [weak self] color in
                 DispatchQueue.main.async {
-                    if hideWindows {
-                        hidden.forEach { $0.makeKeyAndOrderFront(nil) }
+                    guard let self else { return }
+                    self.sampler = nil
+                    let rgb = color.flatMap { RGB(nsColor: $0) }
+                    let opens = rgb != nil && !fromWindow && UserDefaults.standard.bool(forKey: Prefs.openAfterPick)
+                    if fromWindow {
+                        NSApp.unhide(nil)
                         NSApp.activate(ignoringOtherApps: true)
+                    } else if !opens, !wasHidden {
+                        // Retour discret : les fenêtres réapparaissent sans voler le premier plan.
+                        NSApp.unhideWithoutActivation()
                     }
-                    if let color, let rgb = RGB(nsColor: color) { self?.picked(rgb, fromMenuBar: !hideWindows) }
-                    self?.sampler = nil
+                    if let rgb { self.picked(rgb, fromMenuBar: !fromWindow) }
                 }
             }
         }
@@ -389,6 +397,7 @@ final class Store {
 
     /// Ferme le panneau de la barre de menus et met la fenêtre principale au premier plan (la rouvre si elle est fermée).
     func showMainWindow() {
+        if NSApp.isHidden { NSApp.unhide(nil) }
         NSApp.windows.filter { $0.isVisible && $0 is NSPanel }.forEach { $0.orderOut(nil) }
         if let main = NSApp.windows.first(where: { $0.identifier?.rawValue == "main" && !($0 is NSPanel) }), main.isVisible || main.isMiniaturized {
             main.deminiaturize(nil)
