@@ -58,3 +58,7 @@ L'icône est dessinée en code : `Icon/make-icon.swift`, puis `Icon/make-icns.sh
 - Noms de couleurs : [color-names](https://github.com/meodai/color-names) de David Aerne, sous licence MIT (`Resources/colornames-LICENSE.txt`).
 - Fonctions inspirées de [Suisai](https://suisai.design) et de [Coolors](https://coolors.co). Aucun code ni aucune ressource de ces produits n'est repris.
 - Développé avec l'aide de Claude Code.
+
+## Licence
+
+Code sous licence [MIT](LICENSE). La liste de noms de couleur garde sa propre licence MIT (`Resources/colornames-LICENSE.txt`).
