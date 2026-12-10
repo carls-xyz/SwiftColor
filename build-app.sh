@@ -7,7 +7,7 @@ APP="$HOME/Applications/SwiftColor.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/SwiftColor "$APP/Contents/MacOS/SwiftColor"
-# Icône : pour la modifier, éditer Icon/make-icon.swift puis lancer Icon/make-icns.sh.
+# Icône : pour la changer, remplacer Icon/source.webp puis lancer Icon/make-icns.sh.
 cp Icon/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # Liste de noms de couleurs (meodai/color-names, licence MIT) avec sa licence et sa source.
 cp Resources/colornames.csv Resources/colornames-LICENSE.txt Resources/colornames-SOURCE.txt "$APP/Contents/Resources/"

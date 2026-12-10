@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Icon/icon-1024.png" width="128" alt="Icône de SwiftColor : un éventail de trois nuanciers">
+  <img src="Icon/icon-1024.png" width="128" alt="Icône de SwiftColor : une pipette blanche remplie de bleu sur fond bleu nuit">
 </p>
 
 # SwiftColor
@@ -51,7 +51,7 @@ Les palettes sont enregistrées dans `~/Library/Application Support/SwiftColor/`
 | `Model.swift` | État de l'app, annuler / rétablir, bibliothèque, sauvegarde |
 | `*View.swift`, `Components.swift` | Interface |
 
-L'icône est dessinée en code : `Icon/make-icon.swift`, puis `Icon/make-icns.sh` pour régénérer le `.icns`.
+L'icône vient de `Icon/source.webp` : `Icon/make-icns.sh` la place sur la grille d'icône macOS (`Icon/fit-icon.swift`) et génère le `.icns`.
 
 ## Crédits
 
