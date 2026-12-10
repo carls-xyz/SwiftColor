@@ -1,1 +1,60 @@
+<p align="center">
+  <img src="Icon/icon-1024.png" width="128" alt="Icône de SwiftColor : un éventail de trois nuanciers">
+</p>
+
 # SwiftColor
+
+Boîte à outils couleur pour macOS, native (SwiftUI) et entièrement locale : générer des palettes, prendre une couleur n'importe où à l'écran, vérifier les contrastes et exporter le résultat dans le format du projet. Rien n'est envoyé sur le réseau.
+
+## Fonctions
+
+**Palettes**
+- Générateur plein écran : la barre d'espace propose une nouvelle palette, les couleurs verrouillées restent en place. De 2 à 10 couleurs, nuances de chaque couleur, réordonnement par glisser-déposer, annuler / rétablir (⌘Z).
+- Sept méthodes de génération (auto, monochrome, analogue, complémentaire, complémentaire scindée, triade, carré), calculées en OKLCH.
+- Réglage global de la palette : teinte, saturation, luminosité, température.
+- Bibliothèque des palettes enregistrées et historique des dernières générations.
+- Aperçu de la palette sur une interface d'exemple, avec le contraste de chaque rôle.
+
+**Outils**
+- Couleur : valeurs HEX, RVB, TSL, TSV, CMJN, OKLCH ; teintes, ombres, tons ; harmonies ; échelle 50–950 avec son code Tailwind.
+- Pipette écran (les fenêtres de l'app s'effacent pendant le choix).
+- Extraction des couleurs dominantes d'une image (k-means), ou d'un pixel au clic.
+- Contraste WCAG 2.2, proposition d'une variante qui passe, grille de contraste de toute la palette.
+- Simulation de daltonisme (protanopie, deutéranopie, tritanopie, achromatopsie).
+- Dégradés (sRGB ou OKLab) avec leur code CSS, et mélange de deux couleurs façon peinture (approximation perceptive, pas une simulation spectrale).
+- Plus de 32 000 noms de couleur : chaque couleur reçoit le nom le plus proche.
+
+**Exports** : CSS, SCSS, Tailwind v4, dégradé CSS, JSON, SwiftUI, Kotlin (Android), SVG, palette GIMP / Inkscape, Adobe Swatch Exchange (.ase), image PNG.
+
+## Installer
+
+Il faut macOS 14 ou plus récent et Xcode (ou les outils en ligne de commande avec Swift 5.10 ou plus).
+
+```bash
+git clone https://github.com/carls-xyz/SwiftColor.git
+cd SwiftColor
+./build-app.sh
+```
+
+Le script compile l'app, la signe pour un usage local et l'installe dans `~/Applications/SwiftColor.app`. Elle n'est pas distribuée sur l'App Store.
+
+Les palettes sont enregistrées dans `~/Library/Application Support/SwiftColor/`.
+
+## Organisation du code
+
+| Fichier | Rôle |
+| --- | --- |
+| `ColorMath.swift` | Conversions (sRGB, HSL, OKLab, OKLCH), gamut, contraste WCAG, simulation de daltonisme |
+| `Generator.swift` | Génération de palettes, nuances, harmonies, échelle 50–950 |
+| `ColorNames.swift` | Chargement de la liste de noms et recherche du nom le plus proche |
+| `Export.swift` | Formats d'export, dont l'écriture binaire du `.ase` |
+| `Model.swift` | État de l'app, annuler / rétablir, bibliothèque, sauvegarde |
+| `*View.swift`, `Components.swift` | Interface |
+
+L'icône est dessinée en code : `Icon/make-icon.swift`, puis `Icon/make-icns.sh` pour régénérer le `.icns`.
+
+## Crédits
+
+- Noms de couleurs : [color-names](https://github.com/meodai/color-names) de David Aerne, sous licence MIT (`Resources/colornames-LICENSE.txt`).
+- Fonctions inspirées de [Suisai](https://suisai.design) et de [Coolors](https://coolors.co). Aucun code ni aucune ressource de ces produits n'est repris.
+- Développé avec l'aide de Claude Code.

@@ -1,0 +1,2 @@
+Source : https://github.com/meodai/color-names (src/colornames.csv), téléchargé le 2026-12-10.
+Licence MIT, voir colornames-LICENSE.txt.
