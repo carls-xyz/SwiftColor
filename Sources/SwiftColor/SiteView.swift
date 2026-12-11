@@ -4,8 +4,6 @@ import SwiftUI
 /// Page « Site » : couleurs et polices d'une page web, lues sur ce qu'elle affiche vraiment.
 struct SiteView: View {
     @Environment(Store.self) private var store
-    @State private var loading = false
-    @State private var error: String?
     @State private var applied = false
 
     var body: some View {
@@ -20,25 +18,25 @@ struct SiteView: View {
                         .onSubmit(analyze)
                     Button("Analyser", action: analyze)
                         .buttonStyle(.borderedProminent)
-                        .disabled(loading || store.siteAddress.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(store.siteLoading || store.siteAddress.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 Text("La page s'ouvre depuis ton Mac dans un navigateur invisible, sans garder de cookies. Les bandeaux de cookies sont masqués, pas acceptés.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
-            if loading {
+            if store.siteLoading {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text("Chargement de la page et lecture des styles…").foregroundStyle(.secondary)
                 }
             }
-            if let error {
+            if let error = store.siteError, !store.siteLoading {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.secondary)
             }
 
-            if let r = store.siteReport, !loading {
+            if let r = store.siteReport, !store.siteLoading {
                 report(r)
             }
         }
@@ -209,27 +207,34 @@ struct SiteView: View {
 
     private func analyze() {
         guard let url = SiteAnalysis.normalize(store.siteAddress) else {
-            error = SiteError.badURL.errorDescription
+            store.siteError = SiteError.badURL.errorDescription
             return
         }
-        loading = true
-        error = nil
+        store.siteRun += 1
+        let run = store.siteRun
+        store.siteLoading = true
+        store.siteError = nil
         store.siteNearest = [:]
+        store.siteMatching = false
         applied = false
+        let store = store
         Task { @MainActor in
-            defer { loading = false }
             do {
                 let r = try await SiteAnalyzer().analyze(url)
+                guard run == store.siteRun else { return }
                 store.siteReport = r
-                findNearest(r)
+                store.siteLoading = false
+                Self.findNearest(r, run: run, store: store)
             } catch {
-                self.error = error.localizedDescription
+                guard run == store.siteRun else { return }
+                store.siteError = error.localizedDescription
+                store.siteLoading = false
             }
         }
     }
 
     /// Police installée la plus proche, par comparaison des formes sur la capture (même méthode que la recherche par image).
-    private func findNearest(_ r: SiteReport) {
+    private static func findNearest(_ r: SiteReport, run: Int, store: Store) {
         guard let img = r.snapshot, let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         let jobs: [(String, SiteFont)] = [("titres", r.heading), ("texte", r.body)].compactMap { k, f in
             guard let f, f.installed == nil, !f.samples.isEmpty else { return nil }
@@ -244,7 +249,7 @@ struct SiteView: View {
                 if let fam = SiteAnalysis.nearestInstalled(f, in: cg, candidates: cands) { found[k] = fam }
             }
             DispatchQueue.main.async {
-                guard store.siteReport?.url == r.url else { return }
+                guard run == store.siteRun else { return }
                 store.siteNearest = found
                 store.siteMatching = false
             }

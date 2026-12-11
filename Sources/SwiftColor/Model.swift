@@ -18,6 +18,13 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Touche du raccourci ⌘ de la page : 1 à 9 dans l'ordre de déclaration, 0 pour la dixième, rien au-delà.
+    var shortcut: Character? {
+        guard let i = Tool.allCases.firstIndex(of: self) else { return nil }
+        if i < 9 { return Character("\(i + 1)") }
+        return self == .site ? "0" : nil
+    }
+
     static let paletteTools: [Tool] = [.generator, .library, .preview]
     static let colorTools: [Tool] = [.color, .image, .site, .contrast, .typo, .gradient, .mix, .names]
 
@@ -116,6 +123,11 @@ final class Store {
     /// Police installée la plus proche quand celle du site est absente : « titres » / « texte ».
     var siteNearest: [String: String] = [:]
     var siteMatching = false
+    /// Dans le Store et non dans la vue : l'état survit quand on change de page pendant l'analyse.
+    var siteLoading = false
+    var siteError: String?
+    /// Numéro de l'analyse en cours : un résultat d'une analyse précédente est ignoré.
+    @ObservationIgnored var siteRun = 0
 
     @ObservationIgnored private var sampler: NSColorSampler?
     /// Ouvre la fenêtre principale (action `openWindow` de SwiftUI, fournie par les vues qui l'ont).
@@ -357,6 +369,8 @@ final class Store {
     /// `fromWindow` : lancée depuis la fenêtre (elle revient au premier plan) ; sinon depuis la barre de menus
     /// ou le raccourci global (l'app ne revient au premier plan que si « ouvrir après la pipette » est activé).
     func pickFromScreen(hideWindows fromWindow: Bool = true) {
+        // Une seule loupe à la fois : un second appel verrait l'app déjà masquée et ne la ferait jamais revenir.
+        guard sampler == nil else { return }
         // Le panneau de la barre de menus se ferme toujours avant la loupe.
         NSApp.windows.filter { $0.isVisible && $0 is NSPanel }.forEach { $0.orderOut(nil) }
         // Masquer l'app entière : macOS garde l'ordre des fenêtres et les rend telles quelles au retour.

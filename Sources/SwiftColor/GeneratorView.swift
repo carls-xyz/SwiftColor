@@ -6,7 +6,7 @@ private let bandMinHeight: CGFloat = 76
 
 struct GeneratorView: View {
     @Environment(Store.self) private var store
-    @FocusState private var focused: Bool
+    @State private var spaceMonitor: Any?
 
     var body: some View {
         GeometryReader { geo in
@@ -46,14 +46,22 @@ struct GeneratorView: View {
         .overlay(alignment: .top) {
             if store.vision != .normal { VisionBanner() }
         }
-        .focusable()
-        .focusEffectDisabled()
-        .focused($focused)
-        .onKeyPress(.space) {
-            store.generate()
-            return .handled
+        // Espace génère quel que soit l'élément qui a le focus (après un clic dans la barre d'outils ou la barre
+        // latérale aussi), sauf pendant la saisie d'un texte, dans une feuille ou dans une fenêtre flottante.
+        .onAppear {
+            guard spaceMonitor == nil else { return }
+            spaceMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                guard event.keyCode == 49, event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
+                      let window = event.window, window === NSApp.mainWindow, window.attachedSheet == nil,
+                      !(window.firstResponder is NSText) else { return event }
+                if !event.isARepeat { store.generate() }
+                return nil
+            }
         }
-        .onAppear { focused = true }
+        .onDisappear {
+            if let m = spaceMonitor { NSEvent.removeMonitor(m) }
+            spaceMonitor = nil
+        }
         .toolbar { GeneratorToolbar() }
     }
 }
@@ -345,7 +353,8 @@ private struct EditPopover: View {
                 Spacer()
                 Button("Annuler") { dismiss() }
                 Button("Appliquer") {
-                    store.setColor(color.id, value)
+                    // Le code tapé compte même sans appuyer sur Entrée.
+                    store.setColor(color.id, RGB(hex: hex) ?? value)
                     dismiss()
                 }
                 .buttonStyle(.borderedProminent)

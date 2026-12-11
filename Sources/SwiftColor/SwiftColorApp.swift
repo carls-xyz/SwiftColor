@@ -45,6 +45,12 @@ struct PaletteCommands: Commands {
     let store: Store
     @Binding var menuBarVisible: Bool
 
+    /// Gestionnaire d'annulation du champ de texte en cours d'édition, s'il y en a un.
+    static func textUndoManager() -> UndoManager? {
+        guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return nil }
+        return editor.undoManager
+    }
+
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Button("Importer une palette…") { store.openImportPanel() }
@@ -52,12 +58,16 @@ struct PaletteCommands: Commands {
         }
         // ⌘Z / ⇧⌘Z annulent les changements de palette (le générateur garde 100 étapes).
         CommandGroup(replacing: .undoRedo) {
-            Button("Annuler") { store.undo() }
-                .keyboardShortcut("z")
-                .disabled(!store.canUndo)
-            Button("Rétablir") { store.redo() }
-                .keyboardShortcut("z", modifiers: [.command, .shift])
-                .disabled(!store.canRedo)
+            // Dans un champ de texte, ⌘Z annule la frappe ; ailleurs, le dernier changement de palette.
+            // (Toujours actifs : l'état du champ de texte n'est pas observable d'ici.)
+            Button("Annuler") {
+                if let um = Self.textUndoManager() { um.undo() } else { store.undo() }
+            }
+            .keyboardShortcut("z")
+            Button("Rétablir") {
+                if let um = Self.textUndoManager() { um.redo() } else { store.redo() }
+            }
+            .keyboardShortcut("z", modifiers: [.command, .shift])
         }
         CommandMenu("Palette") {
             Button("Générer") { store.tool = .generator; store.generate() }
@@ -77,11 +87,10 @@ struct PaletteCommands: Commands {
             Toggle("Icône dans la barre de menus", isOn: $menuBarVisible)
         }
         CommandMenu("Outils") {
-            // ⌘1 à ⌘9 pour les neuf premières pages ; les suivantes n'ont pas de raccourci.
-            ForEach(Array(Tool.allCases.enumerated()), id: \.element) { i, t in
-                if i < 9 {
-                    Button(t.rawValue) { store.tool = t }
-                        .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+            // Dans l'ordre de la barre latérale. Chaque page garde son raccourci d'origine (⌘1 à ⌘9) ; Site prend ⌘0.
+            ForEach(Tool.paletteTools + Tool.colorTools) { t in
+                if let key = t.shortcut {
+                    Button(t.rawValue) { store.tool = t }.keyboardShortcut(KeyEquivalent(key))
                 } else {
                     Button(t.rawValue) { store.tool = t }
                 }
