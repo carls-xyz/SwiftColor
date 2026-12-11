@@ -31,6 +31,9 @@ Boîte à outils couleur pour macOS, native (SwiftUI) et entièrement locale : g
 - Trouver une police depuis une image : le texte est lu par Vision (macOS), puis comparé, forme contre forme, au même texte dessiné dans chaque police installée ; les plus proches sont proposées, sans rien envoyer sur le réseau.
 - Dégradés (sRGB ou OKLab) avec leur code CSS, et mélange de deux couleurs façon peinture (approximation perceptive, pas une simulation spectrale).
 - Plus de 32 000 noms de couleur : chaque couleur reçoit le nom le plus proche.
+- Site : coller l'adresse d'une page web pour en sortir la palette (fond, surfaces, texte, accent, avec leur part de l'écran), les polices des titres et du texte (graisses, tailles) et ses variables CSS de couleur. La page est chargée dans un navigateur invisible (WebKit), sans garder de cookies, et lue sur ce qu'elle affiche vraiment ; une police absente du Mac est remplacée par la plus proche (comparaison des formes sur la capture) ou par la police de secours prévue par le site. C'est la seule fonction qui va sur internet.
+- Inspiration : depuis une couleur ou la palette, ouvrir les créations Dribbble où elle domine (tout, sites, applis, identité, illustration) ou des palettes Pinterest ; depuis les polices de la page Typo, leurs usages sur Fonts In Use.
+- Glisser une couleur hors de l'app : elle arrive comme couleur dans les apps qui en acceptent (puits de couleur, Pages, Keynote, Xcode) et comme code dans un éditeur.
 
 **Exports** : CSS, SCSS, Tailwind v4, dégradé CSS, JSON, SwiftUI, Kotlin (Android), SVG, palette GIMP / Inkscape, Adobe Swatch Exchange (.ase), palette macOS (.clr, installable directement dans le sélecteur de couleurs du système), image PNG.
 
@@ -63,6 +66,9 @@ Les palettes sont enregistrées dans `~/Library/Application Support/SwiftColor/`
 | `FontMatch.swift` | Recherche de police par image (lecture Vision, comparaison des formes) |
 | `PaletteImport.swift` | Lecture des palettes (.ase, .gpl, .clr, fichiers texte) |
 | `MenuBar.swift` | Panneau de la barre de menus, historique, raccourci global |
+| `SiteAnalyzer.swift` | Analyse d'une page web : chargement WebKit hors écran, styles affichés, capture, palette et polices |
+| `Inspiration.swift` | Adresses de recherche Dribbble, Pinterest et Fonts In Use |
+| `ColorDrag.swift` | Glisser une couleur vers d'autres apps |
 | `Tests/` | Calculs, générateur, échelle typo, allers-retours export / import de chaque format |
 | `Export.swift` | Formats d'export, dont l'écriture binaire du `.ase` |
 | `Model.swift` | État de l'app, annuler / rétablir, bibliothèque, sauvegarde |

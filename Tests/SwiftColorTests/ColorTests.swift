@@ -195,3 +195,60 @@ final class InspirationTests: XCTestCase {
                        "https://fontsinuse.com/search?terms=Helvetica%20Neue")
     }
 }
+
+final class SiteAnalysisTests: XCTestCase {
+    private func t(_ fam: String, _ size: Double, _ chars: Int, tag: String = "p", weight: Int = 400, color: [Int] = [20, 20, 20]) -> SiteText {
+        SiteText(family: fam, stack: "\(fam), sans-serif", size: size, weight: weight, color: color, chars: chars,
+                 tag: tag, sample: "", rect: [0, 0, 10, 10], loaded: true)
+    }
+
+    func testNormalize() {
+        XCTAssertEqual(SiteAnalysis.normalize("stripe.com")?.absoluteString, "https://stripe.com")
+        XCTAssertEqual(SiteAnalysis.normalize(" http://exemple.fr/page ")?.absoluteString, "http://exemple.fr/page")
+        XCTAssertNil(SiteAnalysis.normalize("pas une adresse"))
+        XCTAssertNil(SiteAnalysis.normalize("localhost"))
+    }
+
+    func testHeadingAndBodyFonts() {
+        let texts = [t("Inter", 16, 900), t("Inter", 14, 200), t("Fraunces", 48, 30, tag: "h1", weight: 600),
+                     t("Fraunces", 28, 40, tag: "h2", weight: 600), t("Inter", 30, 10)]
+        let f = SiteAnalysis.fonts(texts)
+        XCTAssertEqual(f.body?.family, "Inter")
+        XCTAssertEqual(f.body?.sizes.first, 16)
+        XCTAssertEqual(f.heading?.family, "Fraunces")
+        XCTAssertEqual(f.heading?.weights.first, 600)
+    }
+
+    func testSameFontForBothWhenNoHeading() {
+        let f = SiteAnalysis.fonts([t("Inter", 16, 500)])
+        XCTAssertEqual(f.heading?.family, "Inter")
+    }
+
+    func testAccentSkipsGreysAndTheBackground() {
+        let white = RGB(255, 255, 255), ink = RGB(20, 20, 20)
+        let controls = [SiteControl(bg: [255, 255, 255], fg: [20, 20, 20], area: 50_000),
+                        SiteControl(bg: [83, 58, 253], fg: [255, 255, 255], area: 8_000),
+                        SiteControl(bg: [120, 120, 120], fg: nil, area: 20_000)]
+        XCTAssertEqual(SiteAnalysis.accent(controls, background: white, text: ink, theme: nil)?.hex, "#533AFD")
+        XCTAssertEqual(SiteAnalysis.accent([], background: white, text: ink, theme: RGB(hex: "#E63B2E"))?.hex, "#E63B2E")
+        XCTAssertNil(SiteAnalysis.accent([], background: white, text: ink, theme: nil))
+    }
+
+    func testTextColorIsTheMostWrittenOne() {
+        let texts = [t("A", 16, 1000, color: [30, 30, 30]), t("A", 16, 100, color: [200, 0, 0])]
+        XCTAssertEqual(SiteAnalysis.textColor(texts)?.hex, "#1E1E1E")
+    }
+
+    func testSystemFontMapsToAnInstalledFamily() {
+        XCTAssertNotNil(SiteAnalysis.installedFamily(for: "-apple-system", stack: ""))
+        XCTAssertEqual(SiteAnalysis.installedFamily(for: "georgia", stack: ""), "Georgia")
+        XCTAssertNil(SiteAnalysis.installedFamily(for: "sohne-var", stack: ""))
+    }
+}
+
+final class SiteFallbackTests: XCTestCase {
+    func testFallbackIsTheFirstInstalledFontAfterTheMainOne() {
+        XCTAssertEqual(SiteAnalysis.fallbackFamily("\"The Antiqua B Bold\", \"The Antiqua B Bold Fallback\", Georgia, \"Times Roman\", serif"), "Georgia")
+        XCTAssertNil(SiteAnalysis.fallbackFamily("sohne-var, sans-serif"))
+    }
+}

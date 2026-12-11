@@ -13,11 +13,13 @@ enum Tool: String, CaseIterable, Identifiable {
     case gradient = "Dégradé"
     case mix = "Mélange"
     case names = "Noms de couleurs"
+    // En dernier pour ne pas décaler les raccourcis ⌘1–⌘9 existants ; placé après Image dans la barre latérale.
+    case site = "Site"
 
     var id: String { rawValue }
 
     static let paletteTools: [Tool] = [.generator, .library, .preview]
-    static let colorTools: [Tool] = [.color, .image, .contrast, .typo, .gradient, .mix, .names]
+    static let colorTools: [Tool] = [.color, .image, .site, .contrast, .typo, .gradient, .mix, .names]
 
     var icon: String {
         switch self {
@@ -31,6 +33,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .gradient: return "drop.halffull"
         case .mix: return "paintpalette"
         case .names: return "list.bullet"
+        case .site: return "globe"
         }
     }
 }
@@ -107,6 +110,12 @@ final class Store {
     /// Palette lue dans un fichier, en attente d'être enregistrée ou ouverte.
     var pendingImport: ImportedPalette?
     var importError: String?
+    /// Dernière analyse de la page Site (non sauvegardée).
+    var siteReport: SiteReport?
+    var siteAddress = ""
+    /// Police installée la plus proche quand celle du site est absente : « titres » / « texte ».
+    var siteNearest: [String: String] = [:]
+    var siteMatching = false
 
     @ObservationIgnored private var sampler: NSColorSampler?
     /// Ouvre la fenêtre principale (action `openWindow` de SwiftUI, fournie par les vues qui l'ont).

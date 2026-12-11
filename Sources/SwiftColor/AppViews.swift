@@ -54,6 +54,7 @@ struct ContentView: View {
         case .gradient: GradientView()
         case .mix: MixView()
         case .names: NamesView()
+        case .site: SiteView()
         }
     }
 }
