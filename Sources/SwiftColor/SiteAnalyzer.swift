@@ -15,6 +15,7 @@ struct SiteText: Codable, Equatable {
     var sample: String      // début du texte, pour comparer les formes
     var rect: [Double]      // x, y, l, h dans la fenêtre (px CSS)
     var loaded: Bool        // la police web est chargée
+    var gradient: Bool? = nil   // texte en dégradé (couleur = premier arrêt du dégradé)
 }
 
 /// Un bouton ou un lien : son fond et son texte, pour repérer l'accent.
@@ -22,6 +23,10 @@ struct SiteControl: Codable, Equatable {
     var bg: [Int]?
     var fg: [Int]?
     var area: Double
+    /// Cadre dans la fenêtre (px CSS) : sa couleur réelle est relue sur la capture.
+    var rect: [Double]? = nil
+    /// Contient une image ou une vidéo (carte, vignette) : sa couleur sur la capture n'est pas celle d'un bouton.
+    var media: Bool? = nil
 }
 
 struct SiteToken: Codable, Equatable {
@@ -193,19 +198,77 @@ enum SiteAnalysis {
 
     /// Accent : la couleur colorée la plus présente sur les boutons et les liens,
     /// différente du fond et du texte. À défaut, la couleur de thème déclarée par la page.
-    static func accent(_ controls: [SiteControl], background: RGB?, text: RGB?, theme: RGB?) -> RGB? {
+    static func accent(_ controls: [SiteControl], headings texts: [SiteText] = [], background: RGB?, text: RGB?, theme: RGB?) -> RGB? {
         var w: [String: (RGB, Double)] = [:]
         for c in controls {
             if let bg = rgb(c.bg) { w[bg.hex, default: (bg, 0)].1 += c.area }
             if let fg = rgb(c.fg) { w[fg.hex, default: (fg, 0)].1 += c.area * 0.25 }
+        }
+        // Mot mis en couleur dans un titre (souvent la couleur de marque) : ne sert que si aucun bouton ni lien n'est coloré.
+        var titled: [String: (RGB, Double)] = [:]
+        for t in texts where ["h1", "h2", "h3"].contains(t.tag) || t.gradient == true {
+            if let c = rgb(t.color) { titled[c.hex, default: (c, 0)].1 += Double(t.chars) * t.size }
         }
         let distinct: (RGB) -> Bool = { c in
             [background, text].compactMap { $0 }.allSatisfy { Generator.distance($0, c) > 0.1 }
         }
         let colored = w.values.filter { CM.oklch($0.0).C >= 0.06 && distinct($0.0) }
         if let best = colored.max(by: { $0.1 < $1.1 }) { return best.0 }
+        if let best = titled.values.filter({ CM.oklch($0.0).C >= 0.06 && distinct($0.0) }).max(by: { $0.1 < $1.1 }) { return best.0 }
         if let theme, CM.oklch(theme).C >= 0.06, distinct(theme) { return theme }
         return nil
+    }
+
+    /// Couleur qui remplit vraiment un bouton sur la capture (fond, pseudo-élément, image… peu importe comment il est dessiné) :
+    /// la teinte la plus fréquente à l'intérieur de son cadre. Seulement pour un bouton entièrement dans le premier écran.
+    static func observedFill(_ c: SiteControl, in p: Pixels) -> RGB? {
+        // Un bouton : sans image, et pas plus grand qu'un bouton (une carte cliquable n'en est pas un).
+        guard c.media != true, let r = c.rect, r.count == 4, r[2] >= 24, r[3] >= 16, r[2] <= 480, r[3] <= 120, r[0] >= 0, r[1] >= 0,
+              r[0] + r[2] <= SiteAnalyzer.viewport.width, r[1] + r[3] <= SiteAnalyzer.viewport.height else { return nil }
+        let k = Double(p.w) / SiteAnalyzer.viewport.width
+        // Intérieur du cadre, en retrait des bords arrondis.
+        let x0 = Int((r[0] + r[2] * 0.15) * k), x1 = Int((r[0] + r[2] * 0.85) * k)
+        let y0 = Int((r[1] + r[3] * 0.2) * k), y1 = Int((r[1] + r[3] * 0.8) * k)
+        guard x1 > x0, y1 > y0, x1 <= p.w, y1 <= p.h else { return nil }
+        // Pixels de l'intérieur, regroupés en 3 couleurs : un fond en dégradé reste un seul groupe,
+        // le texte et l'icône forment les autres.
+        var px: [RGB] = []
+        let step = max(1, Int(sqrt(Double((x1 - x0) * (y1 - y0)) / 40)))
+        for y in stride(from: y0, to: y1, by: step) {
+            for x in stride(from: x0, to: x1, by: step) { px.append(p.color(x: x, y: y)) }
+        }
+        // Les groupes proches (deux moitiés d'un même dégradé) sont fusionnés, couleur moyenne pondérée.
+        var groups: [(color: RGB, count: Int)] = []
+        for g in Extract.kmeans(px, k: 3, iters: 8) {
+            if let i = groups.firstIndex(where: { Generator.distance($0.color, g.color) < 0.2 }) {
+                let a = groups[i], n = Double(a.count + g.count)
+                let mix = RGB((a.color.r * Double(a.count) + g.color.r * Double(g.count)) / n,
+                              (a.color.g * Double(a.count) + g.color.g * Double(g.count)) / n,
+                              (a.color.b * Double(a.count) + g.color.b * Double(g.count)) / n)
+                groups[i] = (mix, a.count + g.count)
+            } else {
+                groups.append(g)
+            }
+        }
+        // Il faut une couleur franche : au moins 35 % de l'intérieur.
+        guard let top = groups.max(by: { $0.count < $1.count }), !px.isEmpty, Double(top.count) / Double(px.count) >= 0.35 else { return nil }
+        let fill = top.color
+
+        // Un vrai bouton s'arrête à ses bords : si la même couleur continue tout autour, c'est le fond ou
+        // une illustration derrière un lien transparent, pas la couleur du bouton.
+        let m = max(2, Int(6 * k))
+        var same = 0, ring = 0
+        func probe(_ x: Int, _ y: Int) {
+            guard x >= 0, y >= 0, x < p.w, y < p.h else { return }
+            ring += 1
+            if Extract.d2(p.color(x: x, y: y), fill) < 28 * 28 { same += 1 }
+        }
+        let ox0 = Int(r[0] * k) - m, ox1 = Int((r[0] + r[2]) * k) + m
+        let oy0 = Int(r[1] * k) - m, oy1 = Int((r[1] + r[3]) * k) + m
+        for x in stride(from: ox0, through: ox1, by: 2) { probe(x, oy0); probe(x, oy1) }
+        for y in stride(from: oy0, through: oy1, by: 2) { probe(ox0, y); probe(ox1, y) }
+        guard ring > 0, Double(same) / Double(ring) < 0.4 else { return nil }
+        return fill
     }
 
     /// Couleurs dominantes de la capture (part de surface), par k-means.
@@ -252,7 +315,15 @@ enum SiteAnalysis {
         let screen = snapshot.map(screenColors) ?? []
         let background = screen.first?.0
         let text = textColor(raw.texts)
-        let accent = accent(raw.controls, background: background, text: text, theme: rgb(raw.themeColor))
+        let pixels = snapshot.flatMap { Pixels.load($0, maxSide: Int(SiteAnalyzer.viewport.width)) }
+        let controls = raw.controls.map { c -> SiteControl in
+            var c = c
+            if let pixels, let seen = observedFill(c, in: pixels), let bg = background, Generator.distance(seen, bg) > 0.1 {
+                c.bg = [Int(seen.r), Int(seen.g), Int(seen.b)]
+            }
+            return c
+        }
+        let accent = accent(controls, headings: raw.texts, background: background, text: text, theme: rgb(raw.themeColor))
         let f = fonts(raw.texts)
 
         // Palette : fond, autres surfaces de la capture (au moins 3 % de l'écran), texte, accent.
@@ -373,6 +444,10 @@ final class SiteAnalyzer: NSObject, WKNavigationDelegate {
     const cv = document.createElement('canvas'); cv.width = cv.height = 1;
     const cx = cv.getContext('2d', { willReadFrequently: true });
     const memo = new Map();
+    // Couleurs d'un dégradé CSS, dans l'ordre.
+    const stops = (img) => (img && img !== 'none'
+      ? (img.match(/(rgba?|hsla?|oklch|oklab|lab|lch|color)\([^()]*\)|#[0-9a-f]{3,8}\b/gi) || []).map(c => rgb(c)).filter(Boolean)
+      : []);
     const rgb = (c) => {
       if (!c) return null;
       if (memo.has(c)) return memo.get(c);
@@ -439,7 +514,12 @@ final class SiteAnalyzer: NSObject, WKNavigationDelegate {
       const range = document.createRange(); range.selectNodeContents(node);
       const r = range.getBoundingClientRect();
       if (!onScreen(r) || !reallyShown(el, r)) continue;
-      const color = rgb(st.color);
+      let color = rgb(st.color), gradient = false;
+      // Texte en dégradé : couleur transparente, fond découpé sur les lettres.
+      if (!color && (st.webkitBackgroundClip === 'text' || st.backgroundClip === 'text')) {
+        color = stops(st.backgroundImage)[0] || null;
+        gradient = !!color;
+      }
       if (!color) continue;
       const fam = st.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
       const size = parseFloat(st.fontSize);
@@ -450,9 +530,25 @@ final class SiteAnalyzer: NSObject, WKNavigationDelegate {
                    chars: s.length, tag: heading ? heading.tagName.toLowerCase() : el.tagName.toLowerCase(),
                    // Exemple utilisable pour comparer les formes : une seule ligne, texte entier (le cadre couvre tout le nœud).
                    sample: (s.length <= 40 && r.height < size * 1.7) ? s : '',
-                   rect: [r.left, r.top, r.width, r.height], loaded });
+                   rect: [r.left, r.top, r.width, r.height], loaded, gradient });
       count++;
     }
+
+    // Fond d'un bouton : le sien, sinon un pseudo-élément ou un enfant qui le dessine, dégradés compris.
+    const fill = (st) => rgb(st.backgroundColor) || stops(st.backgroundImage)[0] || null;
+    const controlBackground = (el, st) => {
+      let c = fill(st) || fill(getComputedStyle(el, '::before')) || fill(getComputedStyle(el, '::after'));
+      if (c) return c;
+      let i = 0;
+      for (const d of el.querySelectorAll('*')) {
+        if (++i > 15) break;
+        const r = d.getBoundingClientRect();
+        if (r.width * r.height < 0.5 * el.getBoundingClientRect().width * el.getBoundingClientRect().height) continue;
+        c = fill(getComputedStyle(d));
+        if (c) return c;
+      }
+      return null;
+    };
 
     const controls = [];
     for (const el of document.querySelectorAll('a, button, [role=button], input[type=submit], input[type=button]')) {
@@ -460,7 +556,9 @@ final class SiteAnalyzer: NSObject, WKNavigationDelegate {
       if (!onScreen(r) || r.width < 2 || r.height < 2) continue;
       const st = getComputedStyle(el);
       if (!visible(el, st)) continue;
-      controls.push({ bg: rgb(st.backgroundColor), fg: rgb(st.color), area: r.width * r.height });
+      const media = !!el.querySelector('img, picture, video, canvas, svg image') || /url\(/.test(st.backgroundImage);
+      controls.push({ bg: controlBackground(el, st), fg: rgb(st.color), area: r.width * r.height,
+                      rect: [r.left, r.top, r.width, r.height], media });
       if (controls.length > 600) break;
     }
 

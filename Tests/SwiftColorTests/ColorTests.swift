@@ -252,3 +252,39 @@ final class SiteFallbackTests: XCTestCase {
         XCTAssertNil(SiteAnalysis.fallbackFamily("sohne-var, sans-serif"))
     }
 }
+
+final class SiteButtonFillTests: XCTestCase {
+    /// Image 1440 × 900 : fond sombre, un bouton en dégradé vert, et une bande orange qui déborde d'un lien transparent.
+    private func page() -> Pixels {
+        let img = NSImage(size: NSSize(width: 1440, height: 900), flipped: true) { _ in
+            NSColor(srgbRed: 0.01, green: 0.04, blue: 0.04, alpha: 1).setFill()
+            NSRect(x: 0, y: 0, width: 1440, height: 900).fill()
+            let g = NSGradient(starting: NSColor(srgbRed: 0.61, green: 0.99, blue: 0, alpha: 1),
+                               ending: NSColor(srgbRed: 0, green: 0.96, blue: 0.22, alpha: 1))!
+            g.draw(in: NSBezierPath(roundedRect: NSRect(x: 700, y: 640, width: 190, height: 40), xRadius: 8, yRadius: 8), angle: 0)
+            NSColor.white.setFill()
+            NSRect(x: 750, y: 657, width: 90, height: 6).fill()     // le texte du bouton (≈ 20 % de l’intérieur)
+            NSColor.orange.setFill()
+            NSRect(x: 0, y: 100, width: 1440, height: 200).fill()   // illustration
+            return true
+        }
+        return Pixels.load(img, maxSide: 1440)!
+    }
+
+    func testGradientButtonIsReadFromTheCapture() {
+        let c = SiteControl(bg: nil, fg: [255, 255, 255], area: 7600, rect: [700, 640, 190, 40])
+        let fill = SiteAnalysis.observedFill(c, in: page())
+        XCTAssertNotNil(fill)
+        XCTAssertGreaterThan(CM.oklch(fill!).C, 0.15)   // un vert franc
+    }
+
+    func testTransparentLinkOverArtworkIsIgnored() {
+        let c = SiteControl(bg: nil, fg: [0, 0, 0], area: 4000, rect: [600, 180, 100, 40])
+        XCTAssertNil(SiteAnalysis.observedFill(c, in: page()))
+    }
+
+    func testMediaCardIsIgnored() {
+        let c = SiteControl(bg: nil, fg: nil, area: 7600, rect: [700, 640, 190, 40], media: true)
+        XCTAssertNil(SiteAnalysis.observedFill(c, in: page()))
+    }
+}
