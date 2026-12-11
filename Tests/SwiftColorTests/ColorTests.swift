@@ -181,3 +181,17 @@ final class GeneratorQualityTests: XCTestCase {
         XCTAssertEqual(out.map(\.hex), c.map(\.hex))
     }
 }
+
+final class InspirationTests: XCTestCase {
+    func testSearchURLs() {
+        let c = RGB(hex: "#2F80FA")!
+        XCTAssertEqual(Inspiration.dribbble(c, category: Inspiration.categories[0]).absoluteString,
+                       "https://dribbble.com/shots/popular?color=2F80FA")
+        XCTAssertEqual(Inspiration.dribbble(c, category: Inspiration.categories[1]).absoluteString,
+                       "https://dribbble.com/shots/popular/web-design?color=2F80FA")
+        XCTAssertEqual(Inspiration.pinterest(c).absoluteString,
+                       "https://www.pinterest.com/search/pins/?q=palette%20%232F80FA")
+        XCTAssertEqual(Inspiration.fontsInUse("Helvetica Neue").absoluteString,
+                       "https://fontsinuse.com/search?terms=Helvetica%20Neue")
+    }
+}

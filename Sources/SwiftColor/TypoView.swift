@@ -39,6 +39,17 @@ struct TypoView: View {
                 }
             }
 
+            // Sur sa propre ligne : à côté des sélecteurs, il sortait de la page à la largeur minimale.
+            Menu {
+                FontInspirationItems(heading: t.heading, bodyFont: t.body)
+            } label: {
+                Label("Voir ces polices en situation", systemImage: "magnifyingglass")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .foregroundStyle(Theme.accentText)
+            .help("Chercher sur Fonts In Use des créations qui utilisent ces polices")
+
             Suggestions(heading: t.heading, bodyFont: $store.typo.body)
 
             ImageFontMatcher()

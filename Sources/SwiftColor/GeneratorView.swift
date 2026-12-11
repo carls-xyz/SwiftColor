@@ -100,6 +100,7 @@ private struct GeneratorToolbar: ToolbarContent {
                 .help("Enregistrer dans la bibliothèque (⌘S)")
             Button { store.exportGenerator() } label: { Label("Exporter", systemImage: "square.and.arrow.up") }
                 .help("Exporter (⌘E)")
+            PaletteInspirationMenu()
         }
         ToolbarItem(placement: .primaryAction) {
             HStack(spacing: 8) {
