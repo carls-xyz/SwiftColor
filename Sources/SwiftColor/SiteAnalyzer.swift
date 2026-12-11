@@ -284,13 +284,23 @@ enum SiteAnalysis {
         return clusters.map { ($0.color, Double($0.count) / n) }
     }
 
+    /// Polices à comparer, construites une seule fois (plusieurs centaines de polices à charger).
+    static let fontCandidates: [FontCandidate] = FontMatch.candidates()
+
     /// Police installée la plus proche d'une police absente, par comparaison des formes sur la capture.
     /// Plusieurs lignes : une ligne encore en cours d'apparition sur la capture ne donne rien.
     /// Les scores de chaque famille sont moyennés ; seule une ressemblance nette (0,6) est retenue. Hors du fil principal.
     static func nearestInstalled(_ f: SiteFont, in cg: CGImage, candidates: [FontCandidate], minimum: Double = 0.6) -> String? {
         let scale = Double(cg.width) / SiteAnalyzer.viewport.width
         // Un site latin : polices latines de texte seulement (ni écritures indiennes ou asiatiques, ni manuscrites).
-        let allowed = Set(Fonts.families.filter { $0.latinFirst && $0.style != .script }.map(\.name))
+        // Ni variante arrondie, étroite ou d'affichage, sauf si la police du site en est une elle-même.
+        let variants = ["rounded", "narrow", "condensed", "compressed", "black", "smallcaps", "inline", "poster", "stencil"]
+        let wanted = key(f.family)
+        let allowed = Set(Fonts.families.filter { fam in
+            guard fam.latinFirst, fam.style != .script else { return false }
+            let k = key(fam.name)
+            return !variants.contains { k.contains($0) && !wanted.contains($0) }
+        }.map(\.name))
         let candidates = candidates.filter { allowed.contains($0.family) }
         var total: [String: (sum: Double, n: Int)] = [:]
         for s in f.samples where s.rect.count == 4 {
@@ -397,8 +407,16 @@ final class SiteAnalyzer: NSObject, WKNavigationDelegate {
             group.cancelAll()
         }
 
-        // Laisser le JavaScript de la page s'installer (sites qui se construisent après le chargement).
-        try await Task.sleep(for: .milliseconds(1500))
+        // Laisser le JavaScript de la page s'installer (sites qui se construisent après le chargement) :
+        // au moins 0,9 s pour les animations d'entrée, puis jusqu'à ce que le contenu ne bouge plus (1,8 s au plus).
+        try await Task.sleep(for: .milliseconds(600))
+        var last = -1
+        for _ in 0..<4 {
+            try await Task.sleep(for: .milliseconds(300))
+            let n = (try? await web.evaluateJavaScript("document.body ? document.body.innerText.length + document.images.length : 0")) as? Int ?? 0
+            if n == last, n > 0 { break }
+            last = n
+        }
         let json = try await web.callAsyncJavaScript(Self.script, arguments: [:], in: nil, contentWorld: .page)
         guard let s = json as? String, let data = s.data(using: .utf8) else { throw SiteError.empty }
         let raw = try JSONDecoder().decode(SiteRaw.self, from: data)

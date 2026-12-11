@@ -243,7 +243,7 @@ struct SiteView: View {
         guard !jobs.isEmpty else { return }
         store.siteMatching = true
         DispatchQueue.global(qos: .userInitiated).async {
-            let cands = FontMatch.candidates()
+            let cands = SiteAnalysis.fontCandidates
             var found: [String: String] = [:]
             for (k, f) in jobs {
                 if let fam = SiteAnalysis.nearestInstalled(f, in: cg, candidates: cands) { found[k] = fam }

@@ -288,3 +288,14 @@ final class SiteButtonFillTests: XCTestCase {
         XCTAssertNil(SiteAnalysis.observedFill(c, in: page()))
     }
 }
+
+final class ToolShortcutTests: XCTestCase {
+    func testShortcutsAreStableAndUnique() {
+        XCTAssertEqual(Tool.generator.shortcut, "1")
+        XCTAssertEqual(Tool.mix.shortcut, "9")
+        XCTAssertEqual(Tool.site.shortcut, "0")
+        XCTAssertNil(Tool.names.shortcut)
+        let keys = Tool.allCases.compactMap(\.shortcut)
+        XCTAssertEqual(Set(keys).count, keys.count)
+    }
+}
