@@ -299,3 +299,28 @@ final class ToolShortcutTests: XCTestCase {
         XCTAssertEqual(Set(keys).count, keys.count)
     }
 }
+
+final class PerformanceGuardTests: XCTestCase {
+    func testNameSearchFindsByNameAndByCode() {
+        XCTAssertTrue(ColorNames.search("ROUGE", limit: 5).results.isEmpty || ColorNames.search("rouge", limit: 5).total == ColorNames.search("ROUGE", limit: 5).total)
+        let byName = ColorNames.search("tomato", limit: 5)
+        XCTAssertTrue(byName.results.contains { $0.name.lowercased().contains("tomato") })
+        let byCode = ColorNames.search("#ff6347", limit: 5)
+        XCTAssertTrue(byCode.results.contains { $0.hex == "#FF6347" })
+        XCTAssertEqual(ColorNames.search("zzzzqq", limit: 5).total, 0)
+    }
+
+    func testDisplayCopyShrinksPixelsNotPoints() {
+        let big = NSImage(size: NSSize(width: 3000, height: 2000), flipped: false) { r in NSColor.red.setFill(); r.fill(); return true }
+        let small = big.displayCopy(maxSide: 900)
+        let cg = small.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+        XCTAssertLessThanOrEqual(max(cg.width, cg.height), 900)
+        XCTAssertEqual(small.size, big.size)
+    }
+
+    func testFontLookupFallsBackForUnknownFamily() {
+        _ = Fonts.font("Police Qui N'Existe Pas", size: 14)
+        _ = Fonts.font("Police Qui N'Existe Pas", size: 14)   // second appel : passe par le cache des absentes
+        _ = Fonts.font("Helvetica Neue", size: 14, weight: 600)
+    }
+}

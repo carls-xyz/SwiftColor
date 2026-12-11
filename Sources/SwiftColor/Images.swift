@@ -32,6 +32,26 @@ struct Pixels {
     }
 }
 
+extension NSImage {
+    /// Copie réduite pour l'affichage : dessiner une photo de plusieurs millions de pixels à chaque image
+    /// du défilement ou du redimensionnement fait saccader la fenêtre. `maxSide` en pixels.
+    func displayCopy(maxSide: CGFloat) -> NSImage {
+        guard let cg = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return self }
+        let longest = CGFloat(max(cg.width, cg.height))
+        guard longest > maxSide else { return self }
+        let k = maxSide / longest
+        let w = Int(CGFloat(cg.width) * k), h = Int(CGFloat(cg.height) * k)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return self }
+        ctx.interpolationQuality = .high
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let out = ctx.makeImage() else { return self }
+        // Taille en points inchangée : la mise en page ne bouge pas.
+        return NSImage(cgImage: out, size: size)
+    }
+}
+
 /// Extraction de couleurs dominantes par k-means (initialisation k-means++).
 enum Extract {
     static func d2(_ a: RGB, _ b: RGB) -> Double {

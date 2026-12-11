@@ -85,6 +85,8 @@ struct SiteReport {
     var body: SiteFont?
     var tokens: [(name: String, rgb: RGB)]
     var snapshot: NSImage?
+    /// Capture réduite pour l'affichage (la capture entière sert à l'analyse).
+    var thumbnail: NSImage?
     var hiddenBanners: Int
 }
 
@@ -359,6 +361,7 @@ enum SiteAnalysis {
             body: f.body,
             tokens: raw.tokens.compactMap { t in rgb(t.color).map { (t.name, $0) } },
             snapshot: snapshot,
+            thumbnail: snapshot?.displayCopy(maxSide: 900),
             hiddenBanners: raw.hidden
         )
     }

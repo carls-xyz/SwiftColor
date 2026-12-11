@@ -49,7 +49,7 @@ struct SiteView: View {
         HStack(alignment: .top, spacing: 20) {
             // Le premier écran du site, tel qu'il a été analysé.
             VStack(alignment: .leading, spacing: 8) {
-                if let img = r.snapshot {
+                if let img = r.thumbnail ?? r.snapshot {
                     Image(nsImage: img)
                         .resizable()
                         .aspectRatio(SiteAnalyzer.viewport.width / SiteAnalyzer.viewport.height, contentMode: .fit)

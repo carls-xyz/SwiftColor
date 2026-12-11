@@ -96,7 +96,8 @@ struct ImageView: View {
     }
 
     private func load(_ img: NSImage) {
-        image = img
+        // Affichage sur une copie réduite (1600 px au plus) ; l'analyse garde ses propres pixels.
+        image = img.displayCopy(maxSide: 1600)
         pixels = Pixels.load(img, maxSide: 400)
         result = []
         extract()

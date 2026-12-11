@@ -101,15 +101,30 @@ enum Fonts {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    static func family(_ name: String) -> FontFamily? { families.first { $0.name == name } }
+    private static let byName: [String: FontFamily] = Dictionary(families.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+
+    static func family(_ name: String) -> FontFamily? { byName[name] }
+
+    /// Polices déjà cherchées (famille + graisse) : la recherche auprès du système coûte cher et se répète à chaque affichage.
+    private static var found: [String: NSFont] = [:]
+    private static var missing: Set<String> = []
+    private static let lock = NSLock()
 
     /// Police SwiftUI pour une famille, une taille et une graisse CSS (400 à 700).
     static func font(_ family: String, size: CGFloat, weight: Int = 400) -> Font {
         let w = [400: 5, 500: 6, 600: 8, 700: 9][weight] ?? 5
-        if let f = NSFontManager.shared.font(withFamily: family, traits: [], weight: w, size: size) {
-            return Font(f as CTFont)
+        let key = "\(family)|\(w)"
+        lock.lock()
+        defer { lock.unlock() }
+        if missing.contains(key) { return .system(size: size) }
+        if found[key] == nil {
+            guard let f = NSFontManager.shared.font(withFamily: family, traits: [], weight: w, size: 16) else {
+                missing.insert(key)
+                return .system(size: size)
+            }
+            found[key] = f
         }
-        return .system(size: size)
+        return Font(CTFontCreateCopyWithAttributes(found[key]! as CTFont, size, nil, nil))
     }
 
     /// Polices de texte qui vont avec un titre, par règles simples :

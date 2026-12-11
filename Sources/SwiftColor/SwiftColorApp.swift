@@ -6,6 +6,12 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         GlobalHotKey.shared.setEnabled(UserDefaults.standard.bool(forKey: Prefs.globalHotKey))
+        // Chargements lourds faits tout de suite en arrière-plan (polices du Mac : environ 0,4 s ; index des noms),
+        // pour que la première ouverture de Typo, Aperçu, Site ou Noms ne fige pas la fenêtre.
+        DispatchQueue.global(qos: .userInitiated).async {
+            ColorNames.warmUp()
+            _ = Fonts.families
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

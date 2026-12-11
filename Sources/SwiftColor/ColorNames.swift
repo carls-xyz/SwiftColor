@@ -80,6 +80,17 @@ enum ColorNames {
         return (L, A, B)
     }()
 
+    /// Noms en minuscules sans accents et codes HEX, calculés une fois pour la recherche.
+    private static let folded: [String] = entries.map { $0.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+    private static let hexes: [String] = entries.map(\.hex)
+
+    /// Prépare la liste, les coordonnées et l'index de recherche (à appeler hors du fil principal au lancement).
+    static func warmUp() {
+        _ = labs
+        _ = folded
+        _ = hexes
+    }
+
     /// Résultats déjà calculés (code HEX → nom) ; utilisé depuis le fil principal.
     private static var cache: [String: String] = [:]
 
@@ -112,11 +123,16 @@ enum ColorNames {
     static func search(_ query: String, limit: Int) -> (results: [Entry], total: Int) {
         let q = query.trimmingCharacters(in: .whitespaces)
         if q.isEmpty { return (Array(entries.prefix(limit)), entries.count) }
-        let folded = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-        let matches = entries.filter {
-            $0.name.range(of: folded, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-                || $0.hex.range(of: q, options: .caseInsensitive) != nil
+        let needle = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        // Un code : seulement si la saisie ressemble à de l'hexadécimal.
+        let hexNeedle = q.uppercased()
+        let looksHex = hexNeedle.allSatisfy { $0.isHexDigit || $0 == "#" }
+        var results: [Entry] = []
+        var total = 0
+        for i in entries.indices where folded[i].contains(needle) || (looksHex && hexes[i].contains(hexNeedle)) {
+            total += 1
+            if results.count < limit { results.append(entries[i]) }
         }
-        return (Array(matches.prefix(limit)), matches.count)
+        return (results, total)
     }
 }
